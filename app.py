@@ -185,7 +185,31 @@ def create_app(test_config=None):
                 round(sum(s[field] for s in sessions), 2) for field in WEIGHT_FIELDS
             ],
         }
-        return render_template("dashboard.html", totals=totals, charts=charts)
+        # Photos of the 10 most recent cleanups that have any.
+        photo_rows = get_db().execute(
+            """SELECT r.record_id, r.cleanup_date, a.name AS area_name, p.kind, p.filename
+               FROM record_photo p
+               JOIN cleanup_record r USING (record_id)
+               JOIN area a USING (area_id)
+               WHERE r.record_id IN (
+                   SELECT record_id FROM cleanup_record
+                   WHERE record_id IN (SELECT record_id FROM record_photo)
+                   ORDER BY cleanup_date DESC, record_id DESC
+                   LIMIT 10)
+               ORDER BY r.cleanup_date DESC, r.record_id DESC"""
+        ).fetchall()
+        gallery = {}
+        for row in photo_rows:
+            day = date.fromisoformat(row["cleanup_date"])
+            cleanup = gallery.setdefault(row["record_id"], {
+                "record_id": row["record_id"], "date": f"{day.day} {day:%b %Y}",
+                "area": row["area_name"], "photos": {},
+            })
+            cleanup["photos"][row["kind"]] = row["filename"]
+        return render_template(
+            "dashboard.html", totals=totals, charts=charts,
+            gallery=list(gallery.values()), photo_kinds=PHOTO_KINDS,
+        )
 
     @app.route("/guide")
     def guide():
