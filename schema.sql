@@ -24,3 +24,10 @@ CREATE TABLE IF NOT EXISTS cleanup_record (
     ground_condition  TEXT    CHECK (ground_condition IN ('Dry','Wet')),
     notes             TEXT
 );
+
+CREATE TABLE IF NOT EXISTS record_photo (
+    record_id INTEGER NOT NULL REFERENCES cleanup_record(record_id) ON DELETE CASCADE,
+    kind      TEXT    NOT NULL CHECK (kind IN ('before','after')),
+    filename  TEXT    NOT NULL,
+    PRIMARY KEY (record_id, kind)
+);

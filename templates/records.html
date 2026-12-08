@@ -8,7 +8,7 @@
       <tr>
         <th>Date</th><th>Area</th><th>Volunteers</th><th>Items</th>
         <th>Plastic (kg)</th><th>Paper (kg)</th><th>Metal (kg)</th><th>Other (kg)</th>
-        <th>Total (kg)</th><th>Score</th><th>Weather</th><th>Ground</th><th>Notes</th>
+        <th>Total (kg)</th><th>Score</th><th>Weather</th><th>Ground</th><th>Notes</th><th>Photos</th>
         {% if current_user.is_authenticated %}<th>Actions</th>{% endif %}
       </tr>
     </thead>
@@ -28,6 +28,11 @@
         <td>{{ r.weather or "-" }}</td>
         <td>{{ r.ground_condition or "-" }}</td>
         <td>{{ r.notes or "-" }}</td>
+        <td>
+          {% if r.photo_count %}
+          <a href="{{ url_for('record_photos', record_id=r.record_id) }}">View</a>
+          {% else %}-{% endif %}
+        </td>
         {% if current_user.is_authenticated %}
         <td class="text-nowrap">
           <a class="btn btn-outline-success btn-sm" href="{{ url_for('edit_record', record_id=r.record_id) }}">Edit</a>

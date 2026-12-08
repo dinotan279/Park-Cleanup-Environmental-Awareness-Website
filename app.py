@@ -2,15 +2,19 @@ import math
 import os
 import secrets
 import sqlite3
+import uuid
 from datetime import date
 from pathlib import Path
 
 import click
-from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, url_for
+from flask import (Flask, abort, current_app, flash, g, redirect, render_template, request,
+                   send_from_directory, url_for)
 from flask_login import LoginManager, UserMixin, login_required, login_user, logout_user
 from flask_wtf import CSRFProtect
+from PIL import Image, ImageOps
 from werkzeug.security import check_password_hash, generate_password_hash
 
+PHOTO_KINDS = ("before", "after")
 WEIGHT_FIELDS = ("plastic_weight", "paper_weight", "metal_weight", "other_weight")
 WEATHER = ("Sunny", "Cloudy", "Rainy")
 GROUND = ("Dry", "Wet")
@@ -98,6 +102,30 @@ def parse_record(form, area_ids):
     return values, errors
 
 
+def read_photo(upload):
+    """Return a resized copy of an uploaded image, or None if it cannot be used."""
+    try:
+        with Image.open(upload.stream, formats=("JPEG", "PNG", "WEBP")) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+    image.thumbnail((1600, 1600))
+    image.info = {}  # drop metadata such as GPS location
+    return image
+
+
+def photos_for(record_id):
+    rows = get_db().execute(
+        "SELECT kind, filename FROM record_photo WHERE record_id = ?", (record_id,)
+    ).fetchall()
+    return {row["kind"]: row["filename"] for row in rows}
+
+
+def delete_photo_files(filenames):
+    for filename in filenames:
+        (Path(current_app.config["UPLOAD_FOLDER"]) / filename).unlink(missing_ok=True)
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     Path(app.instance_path).mkdir(exist_ok=True)
@@ -105,6 +133,15 @@ def create_app(test_config=None):
     app.config["SECRET_KEY"] = load_secret_key(app.instance_path)
     if test_config:
         app.config.update(test_config)
+    # Photos are kept next to the database, outside Git.
+    app.config.setdefault("UPLOAD_FOLDER", str(Path(app.config["DATABASE"]).parent / "uploads"))
+    Path(app.config["UPLOAD_FOLDER"]).mkdir(exist_ok=True)
+    app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+
+    @app.errorhandler(413)
+    def upload_too_large(_error):
+        flash("Photos are too large. The two together must be under 20 MB.", "danger")
+        return redirect(request.path)
 
     CSRFProtect(app)
     login_manager = LoginManager(app)
@@ -168,7 +205,9 @@ def create_app(test_config=None):
         rows = get_db().execute(
             """SELECT r.*, a.name AS area_name,
                       r.plastic_weight + r.paper_weight + r.metal_weight + r.other_weight
-                          AS total_weight
+                          AS total_weight,
+                      (SELECT COUNT(*) FROM record_photo p WHERE p.record_id = r.record_id)
+                          AS photo_count
                FROM cleanup_record r JOIN area a USING (area_id)
                ORDER BY r.cleanup_date DESC, r.record_id DESC"""
         ).fetchall()
@@ -193,21 +232,51 @@ def create_app(test_config=None):
 
         if request.method == "POST":
             values, errors = parse_record(request.form, {a["area_id"] for a in areas})
+            images = {}
+            for kind in PHOTO_KINDS:
+                upload = request.files.get(f"{kind}_photo")
+                if upload and upload.filename:
+                    images[kind] = read_photo(upload)
+                    if images[kind] is None:
+                        errors.append(f"{kind.capitalize()} photo must be a JPG, PNG or WEBP image.")
             if not errors:
+                old_photos = photos_for(record_id) if record_id is not None else {}
+                unused = []
                 with db:
                     if record_id is None:
                         columns = ", ".join(values)
                         marks = ", ".join("?" for _ in values)
-                        db.execute(
+                        saved_id = db.execute(
                             f"INSERT INTO cleanup_record ({columns}) VALUES ({marks})",
                             list(values.values()),
-                        )
+                        ).lastrowid
                     else:
+                        saved_id = record_id
                         changes = ", ".join(f"{column} = ?" for column in values)
                         db.execute(
                             f"UPDATE cleanup_record SET {changes} WHERE record_id = ?",
                             [*values.values(), record_id],
                         )
+                    for kind in PHOTO_KINDS:
+                        if kind in images:
+                            filename = f"{uuid.uuid4().hex}.jpg"
+                            images[kind].save(
+                                Path(app.config["UPLOAD_FOLDER"]) / filename, "JPEG", quality=85
+                            )
+                            db.execute(
+                                "INSERT OR REPLACE INTO record_photo VALUES (?, ?, ?)",
+                                (saved_id, kind, filename),
+                            )
+                        elif request.form.get(f"remove_{kind}"):
+                            db.execute(
+                                "DELETE FROM record_photo WHERE record_id = ? AND kind = ?",
+                                (saved_id, kind),
+                            )
+                        else:
+                            continue
+                        if kind in old_photos:
+                            unused.append(old_photos[kind])
+                delete_photo_files(unused)
                 flash("Record added." if record_id is None else "Record updated.", "success")
                 return redirect(url_for("records"))
             for error in errors:
@@ -217,8 +286,27 @@ def create_app(test_config=None):
             "record_form.html", record_id=record_id, areas=areas,
             values=request.form if request.method == "POST" else saved,
             weather=WEATHER, ground=GROUND, weight_fields=WEIGHT_FIELDS,
-            today=date.today().isoformat(),
+            today=date.today().isoformat(), photo_kinds=PHOTO_KINDS,
+            photos=photos_for(record_id) if record_id is not None else {},
         )
+
+    @app.route("/records/<int:record_id>/photos")
+    def record_photos(record_id):
+        record = get_db().execute(
+            """SELECT r.record_id, r.cleanup_date, a.name AS area_name
+               FROM cleanup_record r JOIN area a USING (area_id)
+               WHERE r.record_id = ?""",
+            (record_id,),
+        ).fetchone()
+        if record is None:
+            abort(404)
+        return render_template(
+            "photos.html", record=record, photos=photos_for(record_id), photo_kinds=PHOTO_KINDS
+        )
+
+    @app.route("/photos/<filename>")
+    def photo(filename):
+        return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
     @app.route("/records/new", methods=["GET", "POST"])
     @login_required
@@ -234,9 +322,11 @@ def create_app(test_config=None):
     @login_required
     def delete_record(record_id):
         find_record(record_id)
+        filenames = photos_for(record_id).values()
         db = get_db()
         with db:
             db.execute("DELETE FROM cleanup_record WHERE record_id = ?", (record_id,))
+        delete_photo_files(filenames)
         flash("Record deleted.", "success")
         return redirect(url_for("records"))
 

@@ -12,7 +12,7 @@
 </form>
 
 {% if areas %}
-<form method="post" class="card card-body">
+<form method="post" enctype="multipart/form-data" class="card card-body">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="row g-3">
     <div class="col-md-6">
@@ -67,6 +67,24 @@
     <div class="col-12">
       <label class="form-label" for="notes">Notes (optional)</label>
       <textarea class="form-control" id="notes" name="notes" maxlength="1000">{{ values.notes }}</textarea>
+    </div>
+    {% for kind in photo_kinds %}
+    <div class="col-md-6">
+      <label class="form-label" for="{{ kind }}_photo">{{ kind|capitalize }} photo (optional)</label>
+      {% if photos.get(kind) %}
+      <div class="mb-2">
+        <img class="img-thumbnail" style="max-height: 120px" src="{{ url_for('photo', filename=photos[kind]) }}" alt="Current {{ kind }} photo">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="remove_{{ kind }}" name="remove_{{ kind }}" value="1">
+          <label class="form-check-label" for="remove_{{ kind }}">Remove this photo</label>
+        </div>
+      </div>
+      {% endif %}
+      <input class="form-control" type="file" id="{{ kind }}_photo" name="{{ kind }}_photo" accept="image/jpeg,image/png,image/webp">
+    </div>
+    {% endfor %}
+    <div class="col-12 form-text">
+      Photos are public. Avoid showing faces without permission.
     </div>
     <div class="col-12">
       <button class="btn btn-success">{{ "Save changes" if record_id else "Save record" }}</button>

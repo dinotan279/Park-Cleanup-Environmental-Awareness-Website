@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Photos - Park Cleanup{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Before and After: {{ record.area_name }}, {{ record.cleanup_date }}</h1>
+<div class="row g-3 mb-3">
+  {% for kind in photo_kinds %}
+  <div class="col-md-6">
+    <div class="card card-body h-100">
+      <h2 class="h5">{{ kind|capitalize }}</h2>
+      {% if photos.get(kind) %}
+      <img class="img-fluid rounded" src="{{ url_for('photo', filename=photos[kind]) }}"
+           alt="{{ kind|capitalize }} cleanup at {{ record.area_name }}">
+      {% else %}
+      <p class="text-muted">No photo yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<a class="btn btn-outline-secondary" href="{{ url_for('records') }}">Back to records</a>
+{% if current_user.is_authenticated %}
+<a class="btn btn-outline-success" href="{{ url_for('edit_record', record_id=record.record_id) }}">Change photos</a>
+{% endif %}
+{% endblock %}

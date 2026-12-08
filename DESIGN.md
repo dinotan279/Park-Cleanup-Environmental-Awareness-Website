@@ -59,6 +59,10 @@ erDiagram
 
 一个 area 可以有多条 cleanup record，每条 record 只属于一个 area。
 
+### 照片（Before / After）
+
+每条 record 最多一张 before 和一张 after 照片，存在 `record_photo` 表（`record_id`、`kind`、`filename`，见 `schema.sql`）。照片文件放在 `instance/uploads/`，不上传到 GitHub，备份时要和数据库一起备份。上传时缩小到最长边 1600px，并去掉 GPS 等信息。
+
 ## 3. SQL Schema
 
 ```sql
