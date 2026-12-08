@@ -9,8 +9,12 @@
 <body class="bg-light">
   <nav class="navbar navbar-dark bg-success mb-4">
     <div class="container">
-      <a class="navbar-brand" href="{{ url_for('records') }}">Park Cleanup</a>
-      <div class="d-flex gap-2">
+      <a class="navbar-brand" href="{{ url_for('dashboard') }}">Park Cleanup</a>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('records') }}">Records</a>
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('guide') }}">Waste Guide</a>
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('about') }}">About Us</a>
         {% if current_user.is_authenticated %}
           <a class="btn btn-light btn-sm" href="{{ url_for('add_record') }}">Add record</a>
           <form method="post" action="{{ url_for('logout') }}">

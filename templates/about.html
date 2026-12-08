@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}About Us - Park Cleanup{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">About Us</h1>
+<p>
+  This is a university assignment project. We clean up parks, record what we collect,
+  and use the data to show progress and raise environmental awareness.
+</p>
+
+<h2 class="h4 mt-4">Our Objectives</h2>
+<ul>
+  <li>Record data from park cleanup sessions.</li>
+  <li>Track rubbish quantity, weight, categories and location.</li>
+  <li>Monitor cleanliness over time.</li>
+  <li>Share waste separation guidelines and practical environmental tips.</li>
+</ul>
+
+<h2 class="h4 mt-4">Our Team</h2>
+{# Replace "To be added" with each member's name or nickname, with their permission. #}
+<div class="row row-cols-1 row-cols-md-4 g-3">
+  {% for role, name in [
+      ("Planning and coordination", "To be added"),
+      ("Frontend development", "To be added"),
+      ("Backend development", "To be added"),
+      ("Database design", "To be added"),
+  ] %}
+  <div class="col">
+    <div class="card card-body h-100">
+      <div class="text-muted small">{{ role }}</div>
+      <div class="fw-semibold">{{ name }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="h4 mt-4">Cleanup Activities Completed</h2>
+{% if activities %}
+<ul>
+  {% for a in activities %}
+  <li>{{ a.cleanup_date }}: {{ a.area_name }}</li>
+  {% endfor %}
+</ul>
+<p>See the <a href="{{ url_for('dashboard') }}">dashboard</a> for impact statistics.</p>
+{% else %}
+<p class="text-muted">No activities recorded yet.</p>
+{% endif %}
+{% endblock %}

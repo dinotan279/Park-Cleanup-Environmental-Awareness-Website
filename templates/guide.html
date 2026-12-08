@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Waste Guide - Park Cleanup{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Waste Separation Guide</h1>
+
+<div class="row row-cols-1 row-cols-md-2 g-3 mb-3">
+  {% for name, examples, advice in [
+      ("Plastic", "Drink bottles, food containers, plastic bags, straws",
+       "Empty and rinse containers. Dirty or oily plastic may not be accepted for recycling."),
+      ("Paper", "Newspapers, cardboard, office paper, paper boxes",
+       "Keep it clean and dry. Used tissues and greasy food paper go to general waste."),
+      ("Metal", "Drink cans, food tins, bottle caps",
+       "Empty and rinse. Watch for sharp edges."),
+      ("Other", "Glass, food waste, cigarette butts, mixed or dirty items",
+       "Put glass in a glass recycling bin where available, wrapped or boxed if broken."),
+  ] %}
+  <div class="col">
+    <div class="card card-body h-100">
+      <h2 class="h5">{{ name }}</h2>
+      <p class="mb-2"><strong>Examples:</strong> {{ examples }}</p>
+      <p class="mb-0">{{ advice }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="alert alert-success">
+  <strong>Recycling bin colours commonly used in Malaysia:</strong>
+  blue for paper, brown for glass, orange for plastic and metal.
+  Practice varies by place, so follow the label on the bin or your local council's guidance.
+</div>
+
+<h2 class="h4 mt-4">Why Litter Matters</h2>
+<ul>
+  <li>Rubbish can block drains and make flooding worse.</li>
+  <li>Animals may swallow litter or get tangled in it.</li>
+  <li>Plastic breaks into small pieces (microplastics) that are very hard to remove.</li>
+  <li>Litter makes parks less safe and less pleasant to use.</li>
+</ul>
+
+<h2 class="h4 mt-4">Everyday Tips</h2>
+<ul>
+  <li>Bring a reusable bottle, bag and food container.</li>
+  <li>Take your rubbish with you if the bins are full.</li>
+  <li>Separate recyclables before throwing them away.</li>
+</ul>
+
+<h2 class="h4 mt-4">Cleanup Safety</h2>
+<ul>
+  <li>Wear gloves and covered shoes, and use tongs where possible.</li>
+  <li>Do not touch needles, chemicals or unknown items. Report them to park staff.</li>
+  <li>Wash your hands after the activity.</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Dashboard</h1>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+  {% for label, value in [
+      ("Cleanup sessions", totals.sessions),
+      ("Waste collected (kg)", "%.2f"|format(totals.weight)),
+      ("Items collected", totals["items"]),
+      ("Volunteers (all sessions)", totals.volunteers),
+      ("Average cleanliness (/10)", "-" if totals.score is none else "%.1f"|format(totals.score)),
+  ] %}
+  <div class="col">
+    <div class="card card-body h-100">
+      <div class="text-muted small">{{ label }}</div>
+      <div class="fs-3 fw-semibold">{{ value }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if totals.sessions %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card card-body h-100">
+      <h2 class="h6">Waste collected per session (kg)</h2>
+      <div style="height: 280px"><canvas id="weightChart" role="img" aria-label="Bar chart of waste collected per session"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-body h-100">
+      <h2 class="h6">Waste by category, all sessions (kg)</h2>
+      <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of waste weight by category"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card card-body">
+      <h2 class="h6">Cleanliness score before each cleanup (1-10)</h2>
+      <div style="height: 280px"><canvas id="scoreChart" role="img" aria-label="Line chart of cleanliness score per session"></canvas></div>
+    </div>
+  </div>
+</div>
+<p class="text-muted small mt-3">
+  Less rubbish collected does not by itself prove an area is cleaner. Volunteer numbers, duration,
+  weather, location and area size also affect the results.
+  The <a href="{{ url_for('records') }}">records page</a> shows these figures as a table.
+</p>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const data = {{ charts|tojson }};
+  const green = "#198754";
+
+  function draw(id, type, labels, values, yScale) {
+    new Chart(document.getElementById(id), {
+      type: type,
+      data: {
+        labels: labels,
+        datasets: [{
+          data: values,
+          backgroundColor: green,
+          borderColor: green,
+          borderWidth: type === "line" ? 2 : 0,
+          pointRadius: 4,
+          borderRadius: 4,
+          maxBarThickness: 40,
+        }],
+      },
+      options: {
+        animation: false,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false } }, y: yScale },
+      },
+    });
+  }
+
+  draw("weightChart", "bar", data.labels, data.weights, { beginAtZero: true });
+  draw("categoryChart", "bar", data.categories, data.categoryWeights, { beginAtZero: true });
+  draw("scoreChart", "line", data.labels, data.scores, { min: 1, max: 10, ticks: { stepSize: 1 } });
+</script>
+{% else %}
+<p class="text-muted">No cleanup records yet. Charts appear after the first record is added.</p>
+{% endif %}
+{% endblock %}

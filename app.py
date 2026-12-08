@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import click
-from flask import Flask, current_app, flash, g, redirect, render_template, request, url_for
+from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import LoginManager, UserMixin, login_required, login_user, logout_user
 from flask_wtf import CSRFProtect
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -121,6 +121,49 @@ def create_app(test_config=None):
         return User(row) if row else None
 
     @app.route("/")
+    def dashboard():
+        # All totals are calculated from the stored records.
+        sessions = get_db().execute(
+            """SELECT r.*, a.name AS area_name
+               FROM cleanup_record r JOIN area a USING (area_id)
+               ORDER BY r.cleanup_date, r.record_id"""
+        ).fetchall()
+        weights = [sum(s[field] for field in WEIGHT_FIELDS) for s in sessions]
+        totals = {
+            "sessions": len(sessions),
+            "weight": sum(weights),
+            "items": sum(s["total_items"] for s in sessions),
+            "volunteers": sum(s["volunteers"] for s in sessions),
+            "score": (
+                sum(s["cleanliness_score"] for s in sessions) / len(sessions)
+                if sessions else None
+            ),
+        }
+        charts = {
+            "labels": [[s["cleanup_date"], s["area_name"]] for s in sessions],
+            "weights": [round(w, 2) for w in weights],
+            "scores": [s["cleanliness_score"] for s in sessions],
+            "categories": [field.split("_")[0].capitalize() for field in WEIGHT_FIELDS],
+            "categoryWeights": [
+                round(sum(s[field] for s in sessions), 2) for field in WEIGHT_FIELDS
+            ],
+        }
+        return render_template("dashboard.html", totals=totals, charts=charts)
+
+    @app.route("/guide")
+    def guide():
+        return render_template("guide.html")
+
+    @app.route("/about")
+    def about():
+        activities = get_db().execute(
+            """SELECT r.cleanup_date, a.name AS area_name
+               FROM cleanup_record r JOIN area a USING (area_id)
+               ORDER BY r.cleanup_date DESC, r.record_id DESC"""
+        ).fetchall()
+        return render_template("about.html", activities=activities)
+
+    @app.route("/records")
     def records():
         rows = get_db().execute(
             """SELECT r.*, a.name AS area_name,
@@ -131,29 +174,71 @@ def create_app(test_config=None):
         ).fetchall()
         return render_template("records.html", records=rows)
 
-    @app.route("/records/new", methods=["GET", "POST"])
-    @login_required
-    def add_record():
+    def find_record(record_id):
+        row = get_db().execute(
+            "SELECT * FROM cleanup_record WHERE record_id = ?", (record_id,)
+        ).fetchone()
+        if row is None:
+            abort(404)
+        return row
+
+    def record_form(record_id=None):
+        """Show and save the form. record_id is None when adding a new record."""
         db = get_db()
+        saved = {}
+        if record_id is not None:
+            row = find_record(record_id)
+            saved = {key: row[key] for key in row.keys() if row[key] is not None}
         areas = db.execute("SELECT * FROM area ORDER BY name").fetchall()
+
         if request.method == "POST":
             values, errors = parse_record(request.form, {a["area_id"] for a in areas})
             if not errors:
-                columns = ", ".join(values)
-                marks = ", ".join("?" for _ in values)
                 with db:
-                    db.execute(
-                        f"INSERT INTO cleanup_record ({columns}) VALUES ({marks})",
-                        list(values.values()),
-                    )
-                flash("Record added.", "success")
+                    if record_id is None:
+                        columns = ", ".join(values)
+                        marks = ", ".join("?" for _ in values)
+                        db.execute(
+                            f"INSERT INTO cleanup_record ({columns}) VALUES ({marks})",
+                            list(values.values()),
+                        )
+                    else:
+                        changes = ", ".join(f"{column} = ?" for column in values)
+                        db.execute(
+                            f"UPDATE cleanup_record SET {changes} WHERE record_id = ?",
+                            [*values.values(), record_id],
+                        )
+                flash("Record added." if record_id is None else "Record updated.", "success")
                 return redirect(url_for("records"))
             for error in errors:
                 flash(error, "danger")
+
         return render_template(
-            "add_record.html", areas=areas, weather=WEATHER, ground=GROUND,
-            weight_fields=WEIGHT_FIELDS, today=date.today().isoformat(),
+            "record_form.html", record_id=record_id, areas=areas,
+            values=request.form if request.method == "POST" else saved,
+            weather=WEATHER, ground=GROUND, weight_fields=WEIGHT_FIELDS,
+            today=date.today().isoformat(),
         )
+
+    @app.route("/records/new", methods=["GET", "POST"])
+    @login_required
+    def add_record():
+        return record_form()
+
+    @app.route("/records/<int:record_id>/edit", methods=["GET", "POST"])
+    @login_required
+    def edit_record(record_id):
+        return record_form(record_id)
+
+    @app.route("/records/<int:record_id>/delete", methods=["POST"])
+    @login_required
+    def delete_record(record_id):
+        find_record(record_id)
+        db = get_db()
+        with db:
+            db.execute("DELETE FROM cleanup_record WHERE record_id = ?", (record_id,))
+        flash("Record deleted.", "success")
+        return redirect(url_for("records"))
 
     @app.route("/areas/new", methods=["POST"])
     @login_required
