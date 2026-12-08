@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Add Cleanup Record</h1>
+
+<form method="post" action="{{ url_for('add_area') }}" class="card card-body mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label" for="name">New area (only if it is not in the list below)</label>
+  <div class="input-group">
+    <input class="form-control" id="name" name="name" maxlength="100" required>
+    <button class="btn btn-outline-success">Add area</button>
+  </div>
+</form>
+
+{% if areas %}
+<form method="post" class="card card-body">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label" for="area_id">Area</label>
+      <select class="form-select" id="area_id" name="area_id" required>
+        <option value="">Choose...</option>
+        {% for a in areas %}
+        <option value="{{ a.area_id }}" {% if request.form.area_id == a.area_id|string %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="cleanup_date">Date</label>
+      <input class="form-control" type="date" id="cleanup_date" name="cleanup_date" max="{{ today }}" value="{{ request.form.get('cleanup_date', today) }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="volunteers">Volunteers</label>
+      <input class="form-control" type="number" id="volunteers" name="volunteers" min="1" value="{{ request.form.volunteers }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="total_items">Total items</label>
+      <input class="form-control" type="number" id="total_items" name="total_items" min="0" value="{{ request.form.total_items }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="cleanliness_score">Cleanliness score before cleanup (1-10)</label>
+      <input class="form-control" type="number" id="cleanliness_score" name="cleanliness_score" min="1" max="10" value="{{ request.form.cleanliness_score }}" required>
+    </div>
+    {% for field in weight_fields %}
+    <div class="col-md-3">
+      <label class="form-label" for="{{ field }}">{{ field.replace('_', ' ')|capitalize }} (kg)</label>
+      <input class="form-control" type="number" id="{{ field }}" name="{{ field }}" min="0" step="any" value="{{ request.form.get(field, 0) }}">
+    </div>
+    {% endfor %}
+    <div class="col-md-6">
+      <label class="form-label" for="weather">Weather (optional)</label>
+      <select class="form-select" id="weather" name="weather">
+        <option value="">-</option>
+        {% for w in weather %}
+        <option {% if request.form.weather == w %}selected{% endif %}>{{ w }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="ground_condition">Ground (optional)</label>
+      <select class="form-select" id="ground_condition" name="ground_condition">
+        <option value="">-</option>
+        {% for c in ground %}
+        <option {% if request.form.ground_condition == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="notes">Notes (optional)</label>
+      <textarea class="form-control" id="notes" name="notes" maxlength="1000">{{ request.form.notes }}</textarea>
+    </div>
+    <div class="col-12">
+      <button class="btn btn-success">Save record</button>
+    </div>
+  </div>
+</form>
+{% else %}
+<p class="text-muted">Add an area first.</p>
+{% endif %}
+{% endblock %}

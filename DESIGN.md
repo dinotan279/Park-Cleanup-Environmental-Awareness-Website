@@ -11,12 +11,30 @@
 | Frontend | HTML + Jinja + Bootstrap | 不用另外学 React，支持手机 |
 | Charts | Chart.js | 容易做折线图、柱状图、饼图 |
 
-前提：作业没有指定别的语言或 database。
+作业没有规定语言。
+
+### 登录和公开上线
+
+网站会公开上线，所以登录属于 MVP（README 原本放在 Phase 3）。
+
+- 访客不用登录：可以看首页、记录、图表和教育内容。
+- 组员登录后：才可以新增、修改、删除记录和地点。
+- 不开放注册，组员账号由团队自己用指令建立。
+- 用 Flask-Login 处理登录，密码只存 hash（`werkzeug.security`），表单用 Flask-WTF 防 CSRF。
+- `SECRET_KEY` 和密码不可以写进代码或上传到 GitHub。
+- 上线时关闭 Flask debug mode，并使用 HTTPS。
+
+Hosting 还没决定。选择时要确认它会长期保存文件，否则 SQLite 的数据可能在重启后消失。
 
 ## 2. ERD
 
 ```mermaid
 erDiagram
+    USER {
+        int user_id PK
+        text username UK
+        text password_hash
+    }
     AREA ||--o{ CLEANUP_RECORD : has
     AREA {
         int area_id PK
@@ -44,6 +62,12 @@ erDiagram
 ## 3. SQL Schema
 
 ```sql
+CREATE TABLE user (
+    user_id       INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL
+);
+
 CREATE TABLE area (
     area_id INTEGER PRIMARY KEY,
     name    TEXT NOT NULL UNIQUE
@@ -93,6 +117,17 @@ CREATE TABLE cleanup_record (
 
 ## 6. 待确认
 
-- [ ] 作业 rubric 是否限制语言或 database
-- [ ] 清洁度 1–10 分的评分标准
-- [ ] 网站是否要公开上线（如果要，增删改需要先加登录保护）
+- [ ] 清洁度评分标准（建议见下面）
+- [ ] Hosting 平台
+
+### 清洁度评分（建议，未确认）
+
+每次在**开始清理之前**打分，这样分数代表该地点平时的状况。
+
+| 分数 | 状况 |
+|---|---|
+| 9–10 | 几乎看不到垃圾 |
+| 7–8 | 少量零散垃圾 |
+| 5–6 | 多处可见垃圾 |
+| 3–4 | 垃圾很多，有成堆的地方 |
+| 1–2 | 到处都是垃圾 |
