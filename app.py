@@ -253,7 +253,11 @@ def create_app(test_config=None):
             ),
         }
         charts = {
-            "labels": [[s["cleanup_date"], s["area_name"]] for s in sessions],
+            "labels": [
+                [(lambda d: f"{d.day} {d:%b %Y}")(date.fromisoformat(s["cleanup_date"])),
+                 s["area_name"]]
+                for s in sessions
+            ],
             "weights": [round(w, 2) for w in weights],
             "scores": [s["cleanliness_score"] for s in sessions],
             "categories": [field.split("_")[0].capitalize() for field in WEIGHT_FIELDS],

@@ -31,7 +31,7 @@
       ("Cleanup sessions", totals.sessions),
       ("Waste collected (kg)", "%.2f"|format(totals.weight)),
       ("Items collected", totals["items"]),
-      ("Volunteers (all sessions)", totals.volunteers),
+      ("Volunteer turns (all sessions)", totals.volunteers),
       ("Average cleanliness (/10)", "-" if totals.score is none else "%.1f"|format(totals.score)),
   ] %}
   <div class="post">
@@ -47,18 +47,45 @@
     <div class="card card-body h-100">
       <h2 class="h6 fw-bold">Waste collected per session (kg)</h2>
       <div style="height: 280px"><canvas id="weightChart" role="img" aria-label="Bar chart of waste collected per session"></canvas></div>
+      <table class="visually-hidden">
+        <caption>Waste collected per session (kg)</caption>
+        <thead><tr><th scope="col">Session</th><th scope="col">Waste (kg)</th></tr></thead>
+        <tbody>
+          {% for label in charts.labels %}
+          <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.weights[loop.index0] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card card-body h-100">
       <h2 class="h6 fw-bold">Waste by category, all sessions (kg)</h2>
       <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of waste weight by category"></canvas></div>
+      <table class="visually-hidden">
+        <caption>Waste by category, all sessions (kg)</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Waste (kg)</th></tr></thead>
+        <tbody>
+          {% for name in charts.categories %}
+          <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryWeights[loop.index0] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
   <div class="col-12">
     <div class="card card-body panel-dark">
-      <h2 class="h6 fw-bold">Cleanliness score before each cleanup (1-10)</h2>
+      <h2 class="h6 fw-bold">Cleanliness score before each cleanup (1-10, 10 = very clean)</h2>
       <div style="height: 280px"><canvas id="scoreChart" role="img" aria-label="Line chart of cleanliness score per session"></canvas></div>
+      <table class="visually-hidden">
+        <caption>Cleanliness score before each cleanup (1 to 10, 10 is very clean)</caption>
+        <thead><tr><th scope="col">Session</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          {% for label in charts.labels %}
+          <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.scores[loop.index0] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
 </div>

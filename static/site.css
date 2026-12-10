@@ -100,14 +100,14 @@ body.home .card:not(.panel-dark), body.home .post { box-shadow: 0 0 0 1px var(--
 .photo-group header { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 10px; white-space: nowrap; }
 .photo-group header b { max-width: 14em; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
 .photo-group header span { color: var(--mu); font-size: 14px; }
-.photo-group header a { margin-left: auto; padding: 4px 0; color: var(--e); font-weight: 700; font-size: 14px; text-decoration: none; }
+.photo-group header a { margin-left: auto; padding: 4px 0; color: color-mix(in srgb, var(--e) 55%, #000); font-weight: 700; font-size: 14px; text-decoration: none; }
 .photo-pair { display: flex; justify-content: center; gap: 10px; }
 .photo-card { position: relative; flex: 0 0 clamp(170px, 20vw, 230px); aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--tr); box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); transition: translate .2s, box-shadow .2s; }
 .photo-card:hover { translate: 0 -3px; box-shadow: 0 8px 18px rgba(20, 30, 15, .18); }
 .photo-card img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .photo-tag { position: absolute; top: 8px; left: 8px; padding: 1px 10px; border-radius: 99px; color: #fff; font-weight: 800; font-size: 13px; }
-.photo-tag.before { background: var(--y); }
-.photo-tag.after { background: var(--m); }
+.photo-tag.before { background: var(--y); color: var(--ink); }
+.photo-tag.after { background: #4f7536; }
 @media (prefers-reduced-motion: reduce) { .photo-group:hover, .photo-card:hover { translate: none; } }
 /* 44px tall for touch; the visible line is 6px and the handle 14px */
 .photo-rail { position: relative; height: 44px; cursor: pointer; touch-action: none; user-select: none; }
