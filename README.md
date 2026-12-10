@@ -15,11 +15,13 @@ progress, and promote environmental awareness.
 | Page | What it shows | Who can use it |
 |---|---|---|
 | **Dashboard** (`/`) | Five key statistics and three charts, all calculated from the stored records | Everyone |
-| **Records** (`/records`) | A table of every cleanup session, including each session's total weight | Everyone can view; team members can edit and delete |
+| **Records** (`/records`) | A table of every cleanup session, including each session's total weight, with search and filters by park area and date | Everyone can view; team members can edit and delete |
 | **Add / Edit Record** (`/records/new`) | A form for entering a cleanup session, and for adding a new park area | Team members only |
+| **Map** (`/map`) | A map of Cyberjaya and Putrajaya with pins for problems found in the area (litter, damaged facilities, bin problems, standing water). Solved pins show before and after photos | Everyone can view, report a problem with a photo, and flag a pin; team members manage pins |
 | **Waste Guide** (`/guide`) | Waste separation by category, Malaysian recycling bin colours, why litter matters, everyday tips and cleanup safety | Everyone |
 | **About Us** (`/about`) | Project background, objectives, team roles, and a list of completed cleanups taken from the records | Everyone |
 | **Team Login** (`/login`) | Sign-in for team members | Team members |
+| **Reports** (`/map/reports`) | Pins that visitors flagged, with the reasons. Team members keep or delete them | Team members only |
 
 ### Dashboard statistics
 
@@ -41,6 +43,26 @@ are never entered by hand:
 The dashboard also reminds readers that less rubbish collected does not
 by itself prove an area is cleaner: volunteer numbers, duration,
 weather, location and area size also affect the results.
+
+### Map
+
+- Anyone can report a problem with a photo and a location, without an
+  account. Reports appear on the map straight away.
+- A report needs a photo, a type (litter, damaged facilities, bin problem,
+  standing water or drainage), a short description, and a location inside
+  the map area (roughly Cyberjaya and Putrajaya, set by `MAP_BOUNDS` in
+  `app.py`). On a phone, the photo field opens the camera and the location
+  fills in automatically; otherwise tap the map to place the pin.
+- Status is **Unsolved**, **Pending** (the team cannot solve it, or someone
+  else must) or **Solved**. A pin cannot be marked Solved without an
+  after photo.
+- Anyone can flag a pin with a reason. A pin with 3 flags is hidden until a
+  team member reviews it on the Reports page. Each visitor can flag a pin
+  once.
+- Limits: 10 reports per hour for each network address. Photos are shrunk
+  and their location data (EXIF) is removed on upload.
+- Map tiles come from OpenStreetMap through Leaflet, which is free and
+  needs no account or API key.
 
 ### Security
 
@@ -65,6 +87,7 @@ weather, location and area size also affect the results.
 | Database | SQLite | A single file, no database server to install |
 | Frontend | HTML + Jinja templates + Bootstrap 5 | No separate JavaScript framework, works on phones |
 | Charts | Chart.js | Easy bar and line charts |
+| Map | Leaflet + OpenStreetMap | Free, no API key |
 | Login | Flask-Login + Flask-WTF | Session login and CSRF protection |
 
 Bootstrap and Chart.js are loaded from a CDN, so the pages need an
@@ -111,6 +134,12 @@ Open <http://127.0.0.1:5000> in your browser. Log in with **Team
 login**, then use **Add record**. Add a park area first with the
 **New area** box at the top of the form.
 
+To run the tests (they use a temporary database, not your records):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ### 3.4 Before putting the site online
 
 - Set a `SECRET_KEY` environment variable on the server instead of
@@ -136,18 +165,25 @@ templates/
   guide.html        Waste separation guide and environmental tips
   about.html        About Us
   login.html        Team login
+  map.html          Map of reported problems
+  issue_edit.html   Change a pin's status and photos (team members)
+  reports.html      Flagged pins to review (team members)
+static/map.js       Map behaviour: pins, filters, popups, report form
 instance/           Created at runtime: park.db and secret_key (not in Git)
 ```
 
 ## 5. Database
 
-Three tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
+Five tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 
 | Table | Purpose |
 |---|---|
 | `user` | Team member accounts: `user_id`, `username`, `password_hash` |
 | `area` | Park areas: `area_id`, `name` (unique) |
 | `cleanup_record` | One row per cleanup session, linked to an `area` |
+| `record_photo` | Before and after photos of a cleanup session |
+| `issue` | A problem reported on the map: type, status, description, latitude, longitude, photos, hidden flag |
+| `issue_flag` | A visitor's flag on a pin, with the reason (one per visitor per pin) |
 
 **`cleanup_record` fields:**
 
@@ -191,12 +227,12 @@ Three tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 
 ### Phase 2: Additional Features
 
-- [ ] Search cleanup records
-- [ ] Filter records by date
-- [ ] Filter records by park area
+- [x] Search cleanup records (area name and notes)
+- [x] Filter records by date
+- [x] Filter records by park area
 - [x] Waste category statistics (category chart on the dashboard)
 - [ ] Cleanliness comparison between areas
-- [ ] Upload cleanup photos
+- [x] Upload cleanup photos
 - [ ] Responsive layout improvements (Bootstrap gives a basic mobile
       layout already)
 - [ ] Rename or delete park areas
@@ -204,12 +240,12 @@ Three tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 
 ### Phase 3: Optional / Advanced Features
 
-- [ ] Interactive park map
-- [ ] User roles (all team members currently have the same access)
+- [x] Interactive park map (reported problems, photos, flagging)
+- [ ] User roles (all team members currently have the same access, and all count as admins)
 - [ ] Volunteer registration
-- [ ] Public feedback
+- [x] Public feedback (visitors can report problems and flag pins)
 - [ ] Environmental article management
-- [ ] Before-and-after photo comparison
+- [x] Before-and-after photo comparison
 
 ## 7. Team Workstreams
 
@@ -225,16 +261,19 @@ Three tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 - [ ] Check the build against the assignment requirements and marking
       rubric
 - [ ] Final website name
+- [ ] Check on the hosted site that each visitor has a different network address (the report limit and one-flag-per-visitor rule depend on it)
+- [ ] Check the map boundary and centre against the real area (`MAP_BOUNDS`, `MAP_CENTER` in `app.py`)
 - [ ] Target park and the areas to record
 - [ ] Confirm the cleanliness scoring method (a proposed 1–10 scale is
       in [DESIGN.md](DESIGN.md#清洁度评分建议未确认))
 - [ ] Agree a consistent waste weighing and counting method
 - [ ] Add team member names to the About Us page
       (`templates/about.html`), with each member's permission
-- [ ] Choose a hosting platform with persistent storage
-- [ ] Automated tests
-- [ ] Final colour palette and visual design (currently Bootstrap's
-      green theme)
+- [x] Choose a hosting platform with persistent storage: PythonAnywhere
+      free tier (keeps files, HTTPS included, no cost)
+- [x] Automated tests (`tests/test_app.py`)
+- [x] Final colour palette and visual design (see
+      [DESIGN-SPEC.md](DESIGN-SPEC.md))
 
 ## 9. Interpreting the Data
 

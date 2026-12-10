@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Manage issue | Park Cleanup{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Manage issue</h1>
+<p class="text-muted">{{ categories[issue.category] }}, reported {{ issue.reported_on }}</p>
+
+<div class="issue-edit">
+  <figure class="issue-photo">
+    <img src="{{ url_for('photo', filename=issue.before_photo) }}" alt="Photo of the problem when it was reported">
+    <figcaption>Before</figcaption>
+  </figure>
+  {% if issue.after_photo %}
+  <figure class="issue-photo">
+    <img src="{{ url_for('photo', filename=issue.after_photo) }}" alt="Photo after the problem was fixed">
+    <figcaption>After</figcaption>
+  </figure>
+  {% endif %}
+</div>
+<p class="mb-4">{{ issue.description }}</p>
+
+<form method="post" enctype="multipart/form-data" class="card card-body mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label" for="status">Status</label>
+  <select class="form-select mb-3" id="status" name="status" required>
+    {% for key, label in statuses.items() %}
+    <option value="{{ key }}" {% if issue.status == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <p class="form-text mt-0">Unsolved: not dealt with yet. Pending: we cannot solve it, or someone else must. Solved: fixed, with an after photo.</p>
+  <label class="form-label" for="after_photo">After photo{% if issue.after_photo %} (replaces the current one){% endif %}</label>
+  <input class="form-control mb-3" type="file" id="after_photo" name="after_photo" accept="image/*" capture="environment">
+  <div>
+    <button class="btn btn-clay">Save</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('issue_map') }}">Cancel</a>
+  </div>
+</form>
+
+<form method="post" action="{{ url_for('delete_issue', issue_id=issue.issue_id) }}"
+      onsubmit="return confirm('Delete this issue and its photos?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-outline-danger">Delete issue</button>
+</form>
+{% endblock %}

@@ -1,15 +1,17 @@
+import hashlib
 import math
 import os
 import secrets
 import sqlite3
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import click
-from flask import (Flask, abort, current_app, flash, g, redirect, render_template, request,
-                   send_from_directory, url_for)
-from flask_login import LoginManager, UserMixin, login_required, login_user, logout_user
+from flask import (Flask, abort, current_app, flash, g, jsonify, redirect, render_template,
+                   request, send_from_directory, url_for)
+from flask_login import (LoginManager, UserMixin, current_user, login_required, login_user,
+                         logout_user)
 from flask_wtf import CSRFProtect
 from PIL import Image, ImageOps
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -18,6 +20,26 @@ PHOTO_KINDS = ("before", "after")
 WEIGHT_FIELDS = ("plastic_weight", "paper_weight", "metal_weight", "other_weight")
 WEATHER = ("Sunny", "Cloudy", "Rainy")
 GROUND = ("Dry", "Wet")
+
+
+CATEGORIES = {
+    "litter": "Litter on the ground",
+    "damage": "Damaged facilities",
+    "bin": "Bin problem",
+    "water": "Standing water or drainage",
+}
+STATUSES = {"unsolved": "Unsolved", "pending": "Pending", "solved": "Solved"}
+FLAG_REASONS = {
+    "image": "Inappropriate image",
+    "spam": "Spam",
+    "location": "Wrong location",
+    "other": "Other",
+}
+# The map covers roughly Cyberjaya and Putrajaya (about 18 km by 15 km).
+MAP_BOUNDS = {"south": 2.84, "north": 3.00, "west": 101.60, "east": 101.74}
+MAP_CENTER = (2.9283, 101.6419)  # MMU Cyberjaya campus
+FLAGS_TO_HIDE = 3
+REPORTS_PER_HOUR = 10
 
 
 class User(UserMixin):
@@ -114,6 +136,47 @@ def read_photo(upload):
     return image
 
 
+def save_issue_photo(image):
+    """Shrink and save a map photo. Return the new file name."""
+    image.thumbnail((1280, 1280))
+    filename = f"{uuid.uuid4().hex}.jpg"
+    image.save(Path(current_app.config["UPLOAD_FOLDER"]) / filename, "JPEG", quality=80)
+    return filename
+
+
+def reporter_id():
+    """A salted hash of the visitor's network address. Used only for limits, never shown."""
+    address = request.remote_addr or "unknown"
+    salt = current_app.config["SECRET_KEY"]
+    return hashlib.sha256(f"{salt}:{address}".encode()).hexdigest()[:32]
+
+
+def parse_issue(form):
+    """Check a submitted map report. Return (values, errors)."""
+    values, errors = {}, []
+    category = form.get("category", "")
+    if category not in CATEGORIES:
+        errors.append("Choose what kind of problem it is.")
+    values["category"] = category
+
+    description = " ".join(form.get("description", "").split())
+    if not 3 <= len(description) <= 500:
+        errors.append("Describe the problem in 3 to 500 characters.")
+    values["description"] = description[:500]
+
+    try:
+        lat, lng = float(form.get("lat", "")), float(form.get("lng", ""))
+    except ValueError:
+        lat = lng = math.nan
+    if not (math.isfinite(lat) and math.isfinite(lng)):
+        errors.append("Choose the location on the map.")
+    elif not (MAP_BOUNDS["south"] <= lat <= MAP_BOUNDS["north"]
+              and MAP_BOUNDS["west"] <= lng <= MAP_BOUNDS["east"]):
+        errors.append("The location must be inside the map area (Cyberjaya and Putrajaya).")
+    values["lat"], values["lng"] = lat, lng
+    return values, errors
+
+
 def photos_for(record_id):
     rows = get_db().execute(
         "SELECT kind, filename FROM record_photo WHERE record_id = ?", (record_id,)
@@ -124,6 +187,20 @@ def photos_for(record_id):
 def delete_photo_files(filenames):
     for filename in filenames:
         (Path(current_app.config["UPLOAD_FOLDER"]) / filename).unlink(missing_ok=True)
+
+
+def all_sessions():
+    """Every cleanup record with its area name, oldest first."""
+    return get_db().execute(
+        """SELECT r.*, a.name AS area_name
+           FROM cleanup_record r JOIN area a USING (area_id)
+           ORDER BY r.cleanup_date, r.record_id"""
+    ).fetchall()
+
+
+def session_weights(sessions):
+    """Total kg of each session."""
+    return [sum(s[field] for field in WEIGHT_FIELDS) for s in sessions]
 
 
 def create_app(test_config=None):
@@ -140,6 +217,9 @@ def create_app(test_config=None):
 
     @app.errorhandler(413)
     def upload_too_large(_error):
+        if request.path.startswith("/map/"):
+            flash("The photo is too large. Photos must be under 20 MB.", "danger")
+            return redirect(url_for("issue_map"))
         flash("Photos are too large. The two together must be under 20 MB.", "danger")
         return redirect(request.path)
 
@@ -160,12 +240,8 @@ def create_app(test_config=None):
     @app.route("/")
     def dashboard():
         # All totals are calculated from the stored records.
-        sessions = get_db().execute(
-            """SELECT r.*, a.name AS area_name
-               FROM cleanup_record r JOIN area a USING (area_id)
-               ORDER BY r.cleanup_date, r.record_id"""
-        ).fetchall()
-        weights = [sum(s[field] for field in WEIGHT_FIELDS) for s in sessions]
+        sessions = all_sessions()
+        weights = session_weights(sessions)
         totals = {
             "sessions": len(sessions),
             "weight": sum(weights),
@@ -213,7 +289,8 @@ def create_app(test_config=None):
 
     @app.route("/guide")
     def guide():
-        return render_template("guide.html")
+        total_weight = sum(session_weights(all_sessions()))
+        return render_template("guide.html", total_weight=total_weight)
 
     @app.route("/about")
     def about():
@@ -226,16 +303,57 @@ def create_app(test_config=None):
 
     @app.route("/records")
     def records():
-        rows = get_db().execute(
-            """SELECT r.*, a.name AS area_name,
-                      r.plastic_weight + r.paper_weight + r.metal_weight + r.other_weight
-                          AS total_weight,
-                      (SELECT COUNT(*) FROM record_photo p WHERE p.record_id = r.record_id)
-                          AS photo_count
-               FROM cleanup_record r JOIN area a USING (area_id)
-               ORDER BY r.cleanup_date DESC, r.record_id DESC"""
+        db = get_db()
+        areas = db.execute("SELECT * FROM area ORDER BY name").fetchall()
+        filters, conditions, params = {}, [], []
+
+        text = request.args.get("q", "").strip()[:100]
+        if text:
+            filters["q"] = text
+            # instr, not LIKE, so that % and _ are searched for as ordinary characters.
+            conditions.append(
+                "(instr(lower(a.name), lower(?)) OR instr(lower(coalesce(r.notes, '')), lower(?)))"
+            )
+            params += [text, text]
+
+        area_id = request.args.get("area_id", type=int)
+        if area_id in {a["area_id"] for a in areas}:
+            filters["area_id"] = area_id
+            conditions.append("r.area_id = ?")
+            params.append(area_id)
+
+        for name, comparison, label in (("from", ">=", "From"), ("to", "<=", "To")):
+            value = request.args.get(name, "")
+            if not value:
+                continue
+            try:
+                day = date.fromisoformat(value).isoformat()
+            except ValueError:
+                flash(f"{label} date is not a valid date, so it was ignored.", "danger")
+                continue
+            filters[name] = day
+            conditions.append(f"r.cleanup_date {comparison} ?")
+            params.append(day)
+
+        if "from" in filters and "to" in filters and filters["from"] > filters["to"]:
+            flash("The From date is after the To date.", "danger")
+
+        where = "WHERE " + " AND ".join(conditions) if conditions else ""
+        rows = db.execute(
+            f"""SELECT r.*, a.name AS area_name,
+                       r.plastic_weight + r.paper_weight + r.metal_weight + r.other_weight
+                           AS total_weight,
+                       (SELECT COUNT(*) FROM record_photo p WHERE p.record_id = r.record_id)
+                           AS photo_count
+                FROM cleanup_record r JOIN area a USING (area_id)
+                {where}
+                ORDER BY r.cleanup_date DESC, r.record_id DESC""",
+            params,
         ).fetchall()
-        return render_template("records.html", records=rows)
+        total = db.execute("SELECT COUNT(*) FROM cleanup_record").fetchone()[0]
+        return render_template(
+            "records.html", records=rows, areas=areas, filters=filters, total=total
+        )
 
     def find_record(record_id):
         row = get_db().execute(
@@ -369,6 +487,170 @@ def create_app(test_config=None):
             flash("Area added.", "success")
         return redirect(url_for("add_record"))
 
+    @app.route("/map")
+    def issue_map():
+        counts = {status: 0 for status in STATUSES}
+        for row in get_db().execute(
+            "SELECT status, COUNT(*) AS n FROM issue WHERE hidden = 0 GROUP BY status"
+        ):
+            counts[row["status"]] = row["n"]
+        return render_template(
+            "map.html", counts=counts, categories=CATEGORIES, statuses=STATUSES,
+            bounds=MAP_BOUNDS, center=MAP_CENTER,
+        )
+
+    @app.route("/map/issues.json")
+    def issues_json():
+        rows = get_db().execute(
+            "SELECT * FROM issue WHERE hidden = 0 ORDER BY issue_id"
+        ).fetchall()
+        return jsonify([{
+            "id": row["issue_id"],
+            "category": row["category"],
+            "categoryLabel": CATEGORIES[row["category"]],
+            "status": row["status"],
+            "statusLabel": STATUSES[row["status"]],
+            "description": row["description"],
+            "lat": row["lat"],
+            "lng": row["lng"],
+            "date": f"{date.fromisoformat(row['reported_on']):%d %b %Y}".lstrip("0"),
+            "before": url_for("photo", filename=row["before_photo"]),
+            "after": url_for("photo", filename=row["after_photo"]) if row["after_photo"] else None,
+            "manage": url_for("edit_issue", issue_id=row["issue_id"])
+                      if current_user.is_authenticated else None,
+        } for row in rows])
+
+    @app.route("/map/report", methods=["POST"])
+    def report_issue():
+        db = get_db()
+        values, errors = parse_issue(request.form)
+        reporter = reporter_id()
+        since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec="seconds")
+        recent = db.execute(
+            "SELECT COUNT(*) FROM issue WHERE reporter = ? AND created_at >= ?",
+            (reporter, since),
+        ).fetchone()[0]
+        if recent >= REPORTS_PER_HOUR:
+            errors.append("Too many reports from this connection. Please try again in an hour.")
+        upload = request.files.get("photo")
+        image = read_photo(upload) if upload and upload.filename else None
+        if image is None:
+            errors.append("Add a JPG, PNG or WEBP photo of the problem.")
+        if errors:
+            for error in errors:
+                flash(error, "danger")
+            return redirect(url_for("issue_map") + "#report")
+        now = datetime.now(timezone.utc)
+        with db:
+            db.execute(
+                """INSERT INTO issue (category, description, lat, lng, reported_on, created_at,
+                                      before_photo, reporter)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (values["category"], values["description"], values["lat"], values["lng"],
+                 date.today().isoformat(), now.isoformat(timespec="seconds"),
+                 save_issue_photo(image), reporter),
+            )
+        flash("Thank you. Your report is now on the map.", "success")
+        return redirect(url_for("issue_map"))
+
+    @app.route("/map/issues/<int:issue_id>/flag", methods=["POST"])
+    def flag_issue(issue_id):
+        db = get_db()
+        reason = request.form.get("reason", "")
+        issue = db.execute("SELECT 1 FROM issue WHERE issue_id = ?", (issue_id,)).fetchone()
+        if issue is None:
+            abort(404)
+        if reason not in FLAG_REASONS:
+            return jsonify(error="Choose a reason."), 400
+        with db:
+            db.execute(
+                "INSERT OR IGNORE INTO issue_flag VALUES (?, ?, ?)",
+                (issue_id, reason, reporter_id()),
+            )
+            flags = db.execute(
+                "SELECT COUNT(*) FROM issue_flag WHERE issue_id = ?", (issue_id,)
+            ).fetchone()[0]
+            hidden = flags >= FLAGS_TO_HIDE
+            if hidden:
+                db.execute("UPDATE issue SET hidden = 1 WHERE issue_id = ?", (issue_id,))
+        return jsonify(ok=True, hidden=hidden)
+
+    @app.route("/map/reports")
+    @login_required
+    def issue_reports():
+        rows = get_db().execute(
+            """SELECT i.*, COUNT(f.reporter) AS flags,
+                      group_concat(DISTINCT f.reason) AS reasons
+               FROM issue i JOIN issue_flag f USING (issue_id)
+               GROUP BY i.issue_id
+               ORDER BY i.hidden DESC, flags DESC, i.issue_id DESC"""
+        ).fetchall()
+        return render_template(
+            "reports.html", issues=rows, categories=CATEGORIES, flag_reasons=FLAG_REASONS,
+        )
+
+    def find_issue(issue_id):
+        row = get_db().execute("SELECT * FROM issue WHERE issue_id = ?", (issue_id,)).fetchone()
+        if row is None:
+            abort(404)
+        return row
+
+    @app.route("/map/issues/<int:issue_id>/edit", methods=["GET", "POST"])
+    @login_required
+    def edit_issue(issue_id):
+        issue = find_issue(issue_id)
+        if request.method == "POST":
+            status = request.form.get("status", "")
+            errors = []
+            if status not in STATUSES:
+                errors.append("Choose a status.")
+            upload = request.files.get("after_photo")
+            image = None
+            if upload and upload.filename:
+                image = read_photo(upload)
+                if image is None:
+                    errors.append("The after photo must be a JPG, PNG or WEBP image.")
+            if status == "solved" and image is None and not issue["after_photo"]:
+                errors.append("Add an after photo before marking this problem as solved.")
+            if errors:
+                for error in errors:
+                    flash(error, "danger")
+            else:
+                after = save_issue_photo(image) if image else issue["after_photo"]
+                with get_db() as db:
+                    db.execute(
+                        "UPDATE issue SET status = ?, after_photo = ? WHERE issue_id = ?",
+                        (status, after, issue_id),
+                    )
+                if image and issue["after_photo"]:
+                    delete_photo_files([issue["after_photo"]])
+                flash("Issue updated.", "success")
+                return redirect(url_for("issue_map"))
+        return render_template(
+            "issue_edit.html", issue=issue, categories=CATEGORIES, statuses=STATUSES,
+        )
+
+    @app.route("/map/issues/<int:issue_id>/delete", methods=["POST"])
+    @login_required
+    def delete_issue(issue_id):
+        issue = find_issue(issue_id)
+        with get_db() as db:
+            db.execute("DELETE FROM issue WHERE issue_id = ?", (issue_id,))
+        delete_photo_files([name for name in (issue["before_photo"], issue["after_photo"]) if name])
+        flash("Issue deleted.", "success")
+        return redirect(request.form.get("next") == "reports"
+                        and url_for("issue_reports") or url_for("issue_map"))
+
+    @app.route("/map/issues/<int:issue_id>/dismiss", methods=["POST"])
+    @login_required
+    def dismiss_flags(issue_id):
+        find_issue(issue_id)
+        with get_db() as db:
+            db.execute("DELETE FROM issue_flag WHERE issue_id = ?", (issue_id,))
+            db.execute("UPDATE issue SET hidden = 0 WHERE issue_id = ?", (issue_id,))
+        flash("Reports dismissed. The pin is visible again.", "success")
+        return redirect(url_for("issue_reports"))
+
     @app.route("/login", methods=["GET", "POST"])
     def login():
         if request.method == "POST":
@@ -378,7 +660,7 @@ def create_app(test_config=None):
             if row and check_password_hash(row["password_hash"], request.form.get("password", "")):
                 login_user(User(row))
                 return redirect(url_for("records"))
-            flash("Wrong username or password.", "danger")
+            flash("Incorrect username or password. Please try again.", "danger")
         return render_template("login.html")
 
     @app.route("/logout", methods=["POST"])

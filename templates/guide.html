@@ -1,54 +1,201 @@
 {% extends "base.html" %}
 {% block title %}Waste Guide - Park Cleanup{% endblock %}
-{% block content %}
-<h1 class="h3 mb-3">Waste Separation Guide</h1>
 
-<div class="row row-cols-1 row-cols-md-2 g-3 mb-3">
-  {% for name, examples, advice in [
-      ("Plastic", "Drink bottles, food containers, plastic bags, straws",
-       "Empty and rinse containers. Dirty or oily plastic may not be accepted for recycling."),
-      ("Paper", "Newspapers, cardboard, office paper, paper boxes",
-       "Keep it clean and dry. Used tissues and greasy food paper go to general waste."),
-      ("Metal", "Drink cans, food tins, bottle caps",
-       "Empty and rinse. Watch for sharp edges."),
-      ("Other", "Glass, food waste, cigarette butts, mixed or dirty items",
-       "Put glass in a glass recycling bin where available, wrapped or boxed if broken."),
-  ] %}
-  <div class="col">
-    <div class="card card-body h-100">
-      <h2 class="h5">{{ name }}</h2>
-      <p class="mb-2"><strong>Examples:</strong> {{ examples }}</p>
-      <p class="mb-0">{{ advice }}</p>
+{% block body_class %}home{% endblock %}
+
+{% block hero %}
+<header class="hero">
+  <div class="container wg-hero">
+    <div>
+      <h1>Waste Separation Guide</h1>
+      <p>Which bin does it go in? Check the colour, then the item. Clean and dry things recycle best.</p>
+      <a class="btn btn-clay wg-jump" href="#quiz">Try the sorting quiz</a>
     </div>
+    <svg class="wg-bins" viewBox="0 0 400 190" role="img" aria-label="Blue, brown and orange recycling bins">
+      <defs>
+        <g id="wg-hero-bin">
+          <ellipse cx="55" cy="184" rx="52" ry="6" fill="#000" opacity=".25"/>
+          <path d="M14 46h82l-8 136H22z"/>
+          <rect x="6" y="30" width="98" height="18" rx="5"/>
+          <rect x="40" y="20" width="30" height="12" rx="4"/>
+          <path d="M14 46h82l-1.2 18H15.2z" fill="#000" opacity=".18"/>
+          <path d="M22 60l6 112" stroke="#fff" stroke-width="5" opacity=".22" stroke-linecap="round"/>
+        </g>
+      </defs>
+      <use href="#wg-hero-bin" fill="#2d6cb5"/>
+      <use href="#wg-hero-bin" fill="#7a5235" x="140"/>
+      <use href="#wg-hero-bin" fill="#e0702f" x="280"/>
+      <g fill="#fff" font-weight="800" font-size="15" text-anchor="middle">
+        <text x="55" y="120">Paper</text><text x="195" y="120">Glass</text>
+        <text x="335" y="112">Plastic</text><text x="335" y="130">&amp; metal</text>
+      </g>
+    </svg>
   </div>
-  {% endfor %}
+  <svg class="wg-hills" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 Q200 0 420 26 T860 20 T1200 30 V60 H0Z" style="fill: var(--m)"/>
+    <path d="M0 48 Q300 22 620 44 T1200 42 V60 H0Z" style="fill: var(--bg)"/>
+  </svg>
+</header>
+{% endblock %}
+
+{% block content %}
+{% macro icon(name) %}<svg aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
+<svg width="0" height="0" class="position-absolute" aria-hidden="true">
+  <symbol id="i-bottle" viewBox="0 0 48 48"><path d="M20 4h8v6l4 6v26a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V16l4-6z" fill="currentColor" opacity=".9"/><rect x="16" y="22" width="16" height="10" fill="#fff" opacity=".35"/></symbol>
+  <symbol id="i-paper" viewBox="0 0 48 48"><path d="M12 5h17l8 8v30H12z" fill="currentColor" opacity=".9"/><path d="M29 5v8h8" fill="#fff" opacity=".4"/><path d="M17 22h14M17 28h14M17 34h10" stroke="#fff" stroke-width="2.5" opacity=".6"/></symbol>
+  <symbol id="i-can" viewBox="0 0 48 48"><ellipse cx="24" cy="9" rx="11" ry="4" fill="currentColor"/><path d="M13 9v30c0 2.2 4.9 4 11 4s11-1.8 11-4V9c0 2.2-4.9 4-11 4S13 11.2 13 9z" fill="currentColor" opacity=".85"/><path d="M13 20c0 2.2 4.9 4 11 4s11-1.8 11-4v8c0 2.2-4.9 4-11 4s-11-1.8-11-4z" fill="#fff" opacity=".35"/></symbol>
+  <symbol id="i-jar" viewBox="0 0 48 48"><rect x="15" y="4" width="18" height="7" rx="2" fill="currentColor"/><path d="M14 13h20a4 4 0 0 1 4 4v23a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4z" fill="currentColor" opacity=".8"/><path d="M15 18v18" stroke="#fff" stroke-width="3" opacity=".45" stroke-linecap="round"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 48 48"><rect x="8" y="9" width="32" height="6" rx="2" fill="currentColor"/><rect x="19" y="5" width="10" height="4" rx="1.5" fill="currentColor"/><path d="M11 17h26l-2.5 26h-21z" fill="currentColor" opacity=".85"/><path d="M19 22v16M24 22v16M29 22v16" stroke="#fff" stroke-width="2" opacity=".5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 48 48"><path d="M6 14h36v26H6z" fill="currentColor" opacity=".85"/><path d="M6 14l4-7h28l4 7z" fill="currentColor"/><circle cx="18" cy="26" r="3" fill="#fff" opacity=".5"/><circle cx="29" cy="31" r="2.5" fill="#fff" opacity=".5"/></symbol>
+  <symbol id="i-tissue" viewBox="0 0 48 48"><path d="M10 30c0-8 6-10 6-18 4 3 8 3 12 0 0 8 8 10 8 18z" fill="currentColor" opacity=".7"/><rect x="8" y="28" width="32" height="14" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-butt" viewBox="0 0 48 48"><rect x="6" y="20" width="26" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="30" y="20" width="12" height="8" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-drain" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="currentColor"/></symbol>
+  <symbol id="i-bird" viewBox="0 0 24 24"><path d="M3 14c3 0 5-2 7-5 1.5-2 4-3 6-2l3-1-1.5 3c.5 4-3 8-8 8H6l-3-3z" fill="currentColor"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="8" r="2.4" fill="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><circle cx="17" cy="15" r="2.8" fill="currentColor"/><circle cx="8" cy="17" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 2 4 14h5l-3 5h12l-3-5h5z" fill="currentColor"/><rect x="11" y="19" width="2" height="4" fill="currentColor"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z" fill="currentColor"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M6 12V6a1.5 1.5 0 0 1 3 0v4V4a1.5 1.5 0 0 1 3 0v6V5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6z" fill="currentColor"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><rect x="3" y="9" width="5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="5" width="5" height="16" rx="1" fill="currentColor" opacity=".75"/><rect x="16" y="11" width="5" height="10" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-glove" viewBox="0 0 24 24"><path d="M7 21v-5L4 11a1.5 1.5 0 0 1 2.4-1.8L8 11V4.5a1.5 1.5 0 0 1 3 0V10V3.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v8c0 3-1 5-3 6v2z" fill="currentColor"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20z" fill="currentColor"/><path d="M12 10v5M12 17.5v.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-wash" viewBox="0 0 24 24"><path d="M8 3c0 3-4 5-4 8a4 4 0 0 0 8 0c0-3-4-5-4-8zM16 9c0 2-3 3.5-3 6a3 3 0 0 0 6 0c0-2.5-3-4-3-6z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="wg">
+  <div class="wg-note wg-fade" role="note">
+    <b>Recycling bin colours commonly used in Malaysia:</b>
+    <span class="wg-chip wg-blue"><i></i>Blue: paper</span>
+    <span class="wg-chip wg-brown"><i></i>Brown: glass</span>
+    <span class="wg-chip wg-orange"><i></i>Orange: plastic and metal</span>
+    <small>Practice varies by place, so follow the label on the bin or your local council's guidance.</small>
+  </div>
+
+  <section class="wg-sec" aria-labelledby="h-cards">
+    <h2 id="h-cards">What goes where</h2>
+    <p class="wg-lead">Each card shows what the bin takes and what to keep out of it.</p>
+    <div class="wg-cards">
+      {% for name, colour, symbol, subtitle, yes_title, yes, no_title, no, advice in [
+          ("Plastic", "orange", "bottle", "Orange bin",
+           "Recyclable", ["Drink bottles", "Food containers, emptied and rinsed", "Plastic bags"],
+           "Not recyclable", ["Dirty or oily plastic", "Straws and small mixed bits"],
+           "Empty and rinse containers. Dirty or oily plastic may not be accepted for recycling."),
+          ("Paper", "blue", "paper", "Blue bin",
+           "Recyclable", ["Newspapers", "Cardboard and paper boxes", "Office paper"],
+           "Not recyclable", ["Used tissues", "Greasy food paper, like an oily pizza box"],
+           "Keep it clean and dry. Used tissues and greasy food paper go to general waste."),
+          ("Metal", "orange", "can", "Orange bin",
+           "Recyclable", ["Drink cans", "Food tins", "Bottle caps"],
+           "Not recyclable", ["Tins with food still inside"],
+           "Empty and rinse. Watch for sharp edges."),
+          ("Other", "brown", "jar", "Glass, food waste and more",
+           "Brown bin", ["Glass bottles and jars", "Broken glass, wrapped or boxed"],
+           "General waste", ["Food waste", "Cigarette butts", "Mixed or dirty items"],
+           "Put glass in a glass recycling bin where available, wrapped or boxed if broken."),
+      ] %}
+      <article class="wg-card wg-{{ colour }} wg-fade">
+        <header>
+          {{ icon(symbol) }}
+          <div><h3>{{ name }}</h3><span>{{ subtitle }}</span></div>
+        </header>
+        <div class="wg-body">
+          <div class="wg-yes">
+            <h4>{{ icon("yes") }}{{ yes_title }}</h4>
+            <ul>{% for item in yes %}<li>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          <div class="wg-no">
+            <h4>{{ icon("no") }}{{ no_title }}</h4>
+            <ul>{% for item in no %}<li>{{ item }}</li>{% endfor %}</ul>
+          </div>
+          <p class="wg-advice">{{ advice }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="wg-sec wg-quiz wg-fade" id="quiz" aria-labelledby="h-quiz">
+    <h2 id="h-quiz">Sorting quiz</h2>
+    <p class="wg-lead">Pick the right bin for each item. You get the answer straight away.</p>
+    <noscript><p>The quiz needs JavaScript. The cards above show where everything goes.</p></noscript>
+
+    <div id="quizPlay" hidden>
+      <div class="wg-status"><span id="quizCount"></span><span id="quizScore"></span></div>
+      <div class="wg-progress" id="quizProgress" role="progressbar" aria-label="Quiz progress"
+           aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><i></i></div>
+      <div class="wg-item">
+        <svg aria-hidden="true"><use id="quizIcon" href="#i-bin"/></svg>
+        <div><small>Where does this go?</small><strong id="quizItem"></strong></div>
+      </div>
+      <div class="wg-options" role="group" aria-label="Choose a bin">
+        {% for key, colour, name, detail in [
+            ("orange", "orange", "Orange bin", "Plastic & metal"),
+            ("blue", "blue", "Blue bin", "Paper"),
+            ("brown", "brown", "Brown bin", "Glass"),
+            ("general", "general", "General waste", "Not recyclable"),
+        ] %}
+        <button type="button" class="wg-option wg-{{ colour }}" data-bin="{{ key }}" data-name="{{ name }}">
+          {{ icon("bin") }}{{ name }}<span>{{ detail }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="wg-feedback">
+      <p id="quizFeedback" aria-live="polite"></p>
+      <button type="button" class="btn btn-clay" id="quizNext" hidden></button>
+    </div>
+  </section>
+
+  <section class="wg-sec" aria-labelledby="h-why">
+    <h2 id="h-why">Why Litter Matters</h2>
+    <p class="wg-lead">Small pieces of rubbish cause big problems in a park.</p>
+    <div class="wg-why">
+      {% set kg = ("%.1f"|format(total_weight)).removesuffix(".0") %}
+      <div class="wg-total wg-fade">
+        <strong><span data-kg="{{ kg }}">{{ kg }}</span> kg</strong>
+        <span>of rubbish collected by our volunteers so far</span>
+      </div>
+      <ul class="wg-points">
+        {% for symbol, text in [
+            ("drain", "Rubbish can block drains and make flooding worse."),
+            ("bird", "Animals may swallow litter or get tangled in it."),
+            ("dots", "Plastic breaks into small pieces (microplastics) that are very hard to remove."),
+            ("tree", "Litter makes parks less safe and less pleasant to use."),
+        ] %}
+        <li class="wg-fade"><span class="wg-icon">{{ icon(symbol) }}</span>{{ text }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wg-sec" aria-labelledby="h-tips">
+    <h2 id="h-tips">Everyday Tips</h2>
+    <ul class="wg-tips">
+      {% for symbol, text in [
+          ("bag", "Bring a reusable bottle, bag and food container."),
+          ("hand", "Take your rubbish with you if the bins are full."),
+          ("sort", "Separate recyclables before throwing them away."),
+      ] %}
+      <li class="wg-fade"><span class="wg-icon">{{ icon(symbol) }}</span>{{ text }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="wg-sec" aria-labelledby="h-safety">
+    <h2 id="h-safety">Cleanup Safety</h2>
+    <ul class="wg-points wg-safety">
+      {% for symbol, text in [
+          ("glove", "Wear gloves and covered shoes, and use tongs where possible."),
+          ("warn", "Do not touch needles, chemicals or unknown items. Report them to park staff."),
+          ("wash", "Wash your hands after the activity."),
+      ] %}
+      <li class="wg-fade"><span class="wg-icon">{{ icon(symbol) }}</span>{{ text }}</li>
+      {% endfor %}
+    </ul>
+  </section>
 </div>
-
-<div class="alert alert-success">
-  <strong>Recycling bin colours commonly used in Malaysia:</strong>
-  blue for paper, brown for glass, orange for plastic and metal.
-  Practice varies by place, so follow the label on the bin or your local council's guidance.
-</div>
-
-<h2 class="h4 mt-4">Why Litter Matters</h2>
-<ul>
-  <li>Rubbish can block drains and make flooding worse.</li>
-  <li>Animals may swallow litter or get tangled in it.</li>
-  <li>Plastic breaks into small pieces (microplastics) that are very hard to remove.</li>
-  <li>Litter makes parks less safe and less pleasant to use.</li>
-</ul>
-
-<h2 class="h4 mt-4">Everyday Tips</h2>
-<ul>
-  <li>Bring a reusable bottle, bag and food container.</li>
-  <li>Take your rubbish with you if the bins are full.</li>
-  <li>Separate recyclables before throwing them away.</li>
-</ul>
-
-<h2 class="h4 mt-4">Cleanup Safety</h2>
-<ul>
-  <li>Wear gloves and covered shoes, and use tongs where possible.</li>
-  <li>Do not touch needles, chemicals or unknown items. Report them to park staff.</li>
-  <li>Wash your hands after the activity.</li>
-</ul>
+<script src="{{ url_for('static', filename='guide.js') }}"></script>
 {% endblock %}

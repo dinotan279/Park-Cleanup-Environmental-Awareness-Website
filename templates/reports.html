@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Reports | Park Cleanup{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Reported pins</h1>
+<p class="text-muted">Visitors flagged these pins. A pin with {{ 3 }} flags is hidden from the map until you decide.</p>
+
+{% if issues %}
+<ul class="report-list">
+  {% for i in issues %}
+  <li class="report-item">
+    <img src="{{ url_for('photo', filename=i.before_photo) }}" alt="Photo of the reported problem">
+    <div class="report-body">
+      <p class="mb-1"><strong>{{ categories[i.category] }}</strong>
+        <span class="badge-status {{ 'badge-hidden' if i.hidden else 'badge-visible' }}">{{ "Hidden" if i.hidden else "Visible" }}</span></p>
+      <p class="mb-1">{{ i.description }}</p>
+      <p class="text-muted mb-2">{{ i.flags }} flag{{ "" if i.flags == 1 else "s" }}:
+        {% for r in i.reasons.split(",") %}{{ flag_reasons[r] }}{{ ", " if not loop.last }}{% endfor %}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('dismiss_flags', issue_id=i.issue_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-success btn-sm">Keep it, dismiss flags</button>
+        </form>
+        <form method="post" action="{{ url_for('delete_issue', issue_id=i.issue_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="reports">
+          <button class="btn btn-outline-danger btn-sm">Delete</button>
+        </form>
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No pins have been flagged. Nothing to review.</p>
+{% endif %}
+{% endblock %}

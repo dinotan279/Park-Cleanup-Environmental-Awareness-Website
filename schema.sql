@@ -31,3 +31,26 @@ CREATE TABLE IF NOT EXISTS record_photo (
     filename  TEXT    NOT NULL,
     PRIMARY KEY (record_id, kind)
 );
+
+-- Problems reported on the map. Anyone can report; pins with 3 flags are hidden.
+CREATE TABLE IF NOT EXISTS issue (
+    issue_id     INTEGER PRIMARY KEY,
+    category     TEXT    NOT NULL CHECK (category IN ('litter','damage','bin','water')),
+    status       TEXT    NOT NULL DEFAULT 'unsolved' CHECK (status IN ('unsolved','pending','solved')),
+    description  TEXT    NOT NULL,
+    lat          REAL    NOT NULL,
+    lng          REAL    NOT NULL,
+    reported_on  TEXT    NOT NULL,  -- YYYY-MM-DD
+    created_at   TEXT    NOT NULL,  -- UTC date and time, for the hourly limit
+    before_photo TEXT    NOT NULL,
+    after_photo  TEXT,
+    hidden       INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
+    reporter     TEXT    NOT NULL   -- salted hash of the network address, for rate limits only
+);
+
+CREATE TABLE IF NOT EXISTS issue_flag (
+    issue_id INTEGER NOT NULL REFERENCES issue(issue_id) ON DELETE CASCADE,
+    reason   TEXT    NOT NULL CHECK (reason IN ('image','spam','location','other')),
+    reporter TEXT    NOT NULL,
+    PRIMARY KEY (issue_id, reporter)
+);

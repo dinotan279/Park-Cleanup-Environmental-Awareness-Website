@@ -1,6 +1,40 @@
 {% extends "base.html" %}
 {% block content %}
 <h1 class="h3 mb-3">Cleanup Records</h1>
+{% if total %}
+<form method="get" action="{{ url_for('records') }}" class="card card-body mb-3" role="search">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-lg-3">
+      <label class="form-label" for="q">Search area or notes</label>
+      <input class="form-control" type="search" id="q" name="q" maxlength="100" value="{{ filters.q or '' }}">
+    </div>
+    <div class="col-12 col-sm-4 col-lg-3">
+      <label class="form-label" for="area_id">Park area</label>
+      <select class="form-select" id="area_id" name="area_id">
+        <option value="">All areas</option>
+        {% for a in areas %}
+        <option value="{{ a.area_id }}" {% if filters.area_id == a.area_id %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-sm-4 col-lg-2">
+      <label class="form-label" for="from">From date</label>
+      <input class="form-control" type="date" id="from" name="from" value="{{ filters['from'] or '' }}">
+    </div>
+    <div class="col-6 col-sm-4 col-lg-2">
+      <label class="form-label" for="to">To date</label>
+      <input class="form-control" type="date" id="to" name="to" value="{{ filters.to or '' }}">
+    </div>
+    <div class="col-12 col-lg-2 d-flex gap-2">
+      <button class="btn btn-success">Filter</button>
+      {% if filters %}<a class="btn btn-outline-secondary" href="{{ url_for('records') }}">Clear</a>{% endif %}
+    </div>
+  </div>
+</form>
+{% if filters %}
+<p class="text-muted" role="status">Showing {{ records|length }} of {{ total }} records.</p>
+{% endif %}
+{% endif %}
 {% if records %}
 <div class="card card-body">
   <div class="table-responsive" tabindex="0" role="region" aria-label="Cleanup records table">
@@ -51,6 +85,6 @@
   </div>
 </div>
 {% else %}
-<p class="text-muted">No cleanup records yet.</p>
+<p class="text-muted">{{ "No records match these filters." if total else "No cleanup records yet." }}</p>
 {% endif %}
 {% endblock %}

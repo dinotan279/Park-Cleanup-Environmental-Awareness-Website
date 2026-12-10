@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Map | Park Cleanup{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+{% endblock %}
+{% block content %}
+<div class="map-head">
+  <div>
+    <h1 class="h3 mb-1">Problems around Cyberjaya and Putrajaya</h1>
+    <p class="mb-0 text-muted">Spotted something? Report it with a photo. Solved problems show before and after.</p>
+  </div>
+  <a class="btn btn-clay" href="#report">Report an issue</a>
+</div>
+
+<div class="map-layout">
+  <div class="map-stage">
+    <div id="map" class="map-canvas" role="region" aria-label="Map of reported problems"
+         data-center="{{ center[0] }},{{ center[1] }}"
+         data-bounds="{{ bounds.south }},{{ bounds.west }},{{ bounds.north }},{{ bounds.east }}"
+         data-csrf="{{ csrf_token() }}"
+         data-flag-url="{{ url_for('issue_map') }}/issues/"
+         data-issues-url="{{ url_for('issues_json') }}"></div>
+    <noscript><p class="mt-2">The map needs JavaScript. You can still report a problem with the form.</p></noscript>
+  </div>
+
+  <aside class="map-panel">
+    <section aria-labelledby="filter-title">
+      <h2 class="h6" id="filter-title">Show</h2>
+      <div class="chips" role="group" aria-label="Filter by status">
+        {% for key, label in statuses.items() %}
+        <button type="button" class="chip" data-status="{{ key }}" aria-pressed="true">
+          <svg class="chip-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin-{{ key }}"/></svg>
+          {{ label }} <span class="chip-count">{{ counts[key] }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <label class="form-label mt-3" for="filter-category">Type of problem</label>
+      <select class="form-select" id="filter-category">
+        <option value="">All types</option>
+        {% for key, label in categories.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+      <p class="form-text mt-2 mb-0" id="map-empty" hidden>Nothing matches these filters.</p>
+    </section>
+
+    <section id="report" aria-labelledby="report-title">
+      <h2 class="h6" id="report-title">Report an issue</h2>
+      <form method="post" action="{{ url_for('report_issue') }}" enctype="multipart/form-data" id="report-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="lat" id="lat">
+        <input type="hidden" name="lng" id="lng">
+        <label class="form-label" for="photo">Photo of the problem</label>
+        <input class="form-control" type="file" id="photo" name="photo" accept="image/*" capture="environment" required>
+
+        <fieldset class="location-box" aria-describedby="location-status">
+          <legend class="form-label">Location</legend>
+          <p id="location-status" class="mb-2" role="status">Tap the map to place the pin, or use your location.</p>
+          <button type="button" class="btn btn-outline-success btn-sm" id="use-location">Use my location</button>
+        </fieldset>
+
+        <label class="form-label mt-3" for="category">What kind of problem?</label>
+        <select class="form-select" id="category" name="category" required>
+          <option value="">Choose...</option>
+          {% for key, label in categories.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label mt-3" for="description">What did you see?</label>
+        <textarea class="form-control" id="description" name="description" rows="3" minlength="3" maxlength="500" required></textarea>
+
+        <p class="form-text mt-2">Photos are public. Please avoid faces and number plates.</p>
+        <button class="btn btn-clay w-100" id="report-submit">Add to the map</button>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="pin-unsolved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e0702f" stroke="#fff" stroke-width="2"/><path d="M12 6.5v7M12 16.5v1" stroke="#1d2619" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="pin-pending" viewBox="0 0 24 24"><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="#2f3e2a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="12" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/><circle cx="16" cy="12" r="1.5" fill="#fff"/></symbol>
+  <symbol id="pin-solved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4f7536" stroke="#fff" stroke-width="2"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="{{ url_for('static', filename='map.js') }}"></script>
+{% endblock %}
