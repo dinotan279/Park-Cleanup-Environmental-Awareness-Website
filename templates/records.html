@@ -1,54 +1,88 @@
 {% extends "base.html" %}
 {% block content %}
 <h1 class="h3 mb-3">Cleanup Records</h1>
+{% if total %}
+<form method="get" action="{{ url_for('records') }}" class="card card-body mb-3" role="search">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-lg-3">
+      <label class="form-label" for="q">Search area or notes</label>
+      <input class="form-control" type="search" id="q" name="q" maxlength="100" value="{{ filters.q or '' }}">
+    </div>
+    <div class="col-12 col-sm-4 col-lg-3">
+      <label class="form-label" for="area_id">Park area</label>
+      <select class="form-select" id="area_id" name="area_id">
+        <option value="">All areas</option>
+        {% for a in areas %}
+        <option value="{{ a.area_id }}" {% if filters.area_id == a.area_id %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-sm-4 col-lg-2">
+      <label class="form-label" for="from">From date</label>
+      <input class="form-control" type="date" id="from" name="from" value="{{ filters['from'] or '' }}">
+    </div>
+    <div class="col-6 col-sm-4 col-lg-2">
+      <label class="form-label" for="to">To date</label>
+      <input class="form-control" type="date" id="to" name="to" value="{{ filters.to or '' }}">
+    </div>
+    <div class="col-12 col-lg-2 d-flex gap-2">
+      <button class="btn btn-success">Filter</button>
+      {% if filters %}<a class="btn btn-outline-secondary" href="{{ url_for('records') }}">Clear</a>{% endif %}
+    </div>
+  </div>
+</form>
+{% if filters %}
+<p class="text-muted" role="status">Showing {{ records|length }} of {{ total }} records.</p>
+{% endif %}
+{% endif %}
 {% if records %}
-<div class="table-responsive">
-  <table class="table table-striped bg-white">
-    <thead>
-      <tr>
-        <th>Date</th><th>Area</th><th>Volunteers</th><th>Items</th>
-        <th>Plastic (kg)</th><th>Paper (kg)</th><th>Metal (kg)</th><th>Other (kg)</th>
-        <th>Total (kg)</th><th>Score</th><th>Weather</th><th>Ground</th><th>Notes</th><th>Photos</th>
-        {% if current_user.is_authenticated %}<th>Actions</th>{% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for r in records %}
-      <tr>
-        <td class="text-nowrap">{{ r.cleanup_date }}</td>
-        <td>{{ r.area_name }}</td>
-        <td>{{ r.volunteers }}</td>
-        <td>{{ r.total_items }}</td>
-        <td>{{ "%.2f"|format(r.plastic_weight) }}</td>
-        <td>{{ "%.2f"|format(r.paper_weight) }}</td>
-        <td>{{ "%.2f"|format(r.metal_weight) }}</td>
-        <td>{{ "%.2f"|format(r.other_weight) }}</td>
-        <td><strong>{{ "%.2f"|format(r.total_weight) }}</strong></td>
-        <td>{{ r.cleanliness_score }}/10</td>
-        <td>{{ r.weather or "-" }}</td>
-        <td>{{ r.ground_condition or "-" }}</td>
-        <td>{{ r.notes or "-" }}</td>
-        <td>
-          {% if r.photo_count %}
-          <a href="{{ url_for('record_photos', record_id=r.record_id) }}">View</a>
-          {% else %}-{% endif %}
-        </td>
-        {% if current_user.is_authenticated %}
-        <td class="text-nowrap">
-          <a class="btn btn-outline-success btn-sm" href="{{ url_for('edit_record', record_id=r.record_id) }}">Edit</a>
-          <form method="post" action="{{ url_for('delete_record', record_id=r.record_id) }}" class="d-inline"
-                onsubmit="return confirm('Delete this record? This cannot be undone.')">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-outline-danger btn-sm">Delete</button>
-          </form>
-        </td>
-        {% endif %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card card-body">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Cleanup records table">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Date</th><th>Area</th><th class="num">Volunteers</th><th class="num">Items</th>
+          <th class="num">Plastic (kg)</th><th class="num">Paper (kg)</th><th class="num">Metal (kg)</th><th class="num">Other (kg)</th>
+          <th class="num">Total (kg)</th><th class="num">Score</th><th>Weather</th><th>Ground</th><th>Notes</th>
+          <th class="row-actions">{{ "Actions" if current_user.is_authenticated else "Photos" }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="text-nowrap">{{ r.cleanup_date }}</td>
+          <td class="text-nowrap">{{ r.area_name }}</td>
+          <td class="num">{{ r.volunteers }}</td>
+          <td class="num">{{ r.total_items }}</td>
+          <td class="num">{{ "%.2f"|format(r.plastic_weight) }}</td>
+          <td class="num">{{ "%.2f"|format(r.paper_weight) }}</td>
+          <td class="num">{{ "%.2f"|format(r.metal_weight) }}</td>
+          <td class="num">{{ "%.2f"|format(r.other_weight) }}</td>
+          <td class="num"><strong>{{ "%.2f"|format(r.total_weight) }}</strong></td>
+          <td class="num">{{ r.cleanliness_score }}/10</td>
+          <td>{{ r.weather or "-" }}</td>
+          <td>{{ r.ground_condition or "-" }}</td>
+          <td class="notes">{{ r.notes or "-" }}</td>
+          <td class="row-actions text-nowrap">
+            {% if r.photo_count %}
+            <a class="tap-link" href="{{ url_for('record_photos', record_id=r.record_id) }}">{{ "Photos" if current_user.is_authenticated else "View" }}</a>
+            {% elif not current_user.is_authenticated %}-{% endif %}
+            {% if current_user.is_authenticated %}
+            <a class="btn btn-outline-success btn-sm" href="{{ url_for('edit_record', record_id=r.record_id) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_record', record_id=r.record_id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete this record? This cannot be undone.')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-danger btn-sm">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% else %}
-<p class="text-muted">No cleanup records yet.</p>
+<p class="text-muted">{{ "No records match these filters." if total else "No cleanup records yet." }}</p>
 {% endif %}
 {% endblock %}

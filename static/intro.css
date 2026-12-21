@@ -1,0 +1,46 @@
+/* Opening of the home page (templates/_intro.html). */
+.intro { --nav: 4.75rem; margin-top: calc(-1 * var(--nav)); }
+@media (max-width: 1199px) { .intro { --nav: 8.75rem; } }
+body.home main { padding-top: 2.5rem !important; }
+.stage { position: relative; min-height: 100vh; overflow: hidden; background: #05070a; color: #fff; }
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.caption, .skip { display: none; }
+
+/* The last screen. It is the whole page until the script turns the intro on. */
+.cover { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: var(--nav) 1.5rem 1.5rem; text-align: center; }
+.cover > * { margin: 0; }
+/* The page colour rises into the bottom of the intro as an uneven hillside, so the town shows through the dips.
+   It slides up with the last screen. The 3D canvas underneath is untouched and still takes the pointer. */
+.stage::after { content: ""; position: absolute; inset: auto 0 -1px; z-index: 4; height: clamp(56px, 10vw, 150px); pointer-events: none;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 160' preserveAspectRatio='none'%3E%3Cpath d='M0 52C150 30 290 34 430 66S700 150 900 146C1080 142 1180 70 1300 40C1360 26 1410 24 1440 26V160H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 160' preserveAspectRatio='none'%3E%3Cpath d='M0 52C150 30 290 34 430 66S700 150 900 146C1080 142 1180 70 1300 40C1360 26 1410 24 1440 26V160H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform: translateY(calc((1 - var(--show, 1)) * 100%)); }
+.cover { padding-bottom: 14vh; }
+/* The intro can end part-way through a pixel; this hides the grey hairline the dark stage leaves there. */
+.intro { position: relative; }
+.intro::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--bg); opacity: var(--show, 1); pointer-events: none; }
+@media (max-width: 767px) { .cover { padding-bottom: 8vh; } }
+.cover-logo { border-radius: 50%; }
+.cover h1 { font-weight: 900; font-size: clamp(36px, 7vw, 76px); line-height: 1; }
+.cover-topic { font-size: clamp(17px, 2.2vw, 22px); color: var(--lt); max-width: 34ch; }
+.cover-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.25rem; }
+.intro :focus-visible { outline-color: var(--y) !important; }
+
+/* Scrolling intro */
+.intro.live { height: 520vh; }
+.intro.live { --show: 0; }
+.live .stage { position: sticky; top: 0; height: 100vh; min-height: 0; touch-action: pan-y; }
+.live .layer { display: block; }
+.live #globe { z-index: 1; cursor: grab; }
+.live .clouds { z-index: 3; opacity: 0; pointer-events: none; background:
+  radial-gradient(45% 40% at 25% 35%, #fff 0 45%, transparent 100%),
+  radial-gradient(50% 45% at 75% 55%, #fff 0 45%, transparent 100%),
+  radial-gradient(55% 40% at 45% 80%, #f2f5f6 0 45%, transparent 100%),
+  radial-gradient(40% 40% at 70% 15%, #fff 0 45%, transparent 100%),
+  #dfe6e9; }
+.live .caption { display: block; position: absolute; z-index: 4; left: clamp(16px, 6vw, 96px); bottom: clamp(24px, 9vh, 90px); max-width: 28rem; margin-right: 16px; padding: 14px 18px; border-radius: 6px; background: rgba(8, 12, 8, .72); pointer-events: none; }
+.caption p { margin: 0; }
+.caption-title { font-weight: 900; font-size: clamp(30px, 4.5vw, 54px); line-height: 1.05; margin-bottom: .5rem !important; }
+.live .cover { background: linear-gradient(to bottom, rgba(20, 29, 18, .7), rgba(20, 29, 18, .86) 70%); opacity: 0; visibility: hidden; }
+.live .skip { display: inline-flex; position: absolute; z-index: 5; top: var(--nav); right: 16px; background: rgba(5, 7, 10, .7); color: #fff; }

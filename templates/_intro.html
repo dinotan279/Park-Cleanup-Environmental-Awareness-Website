@@ -1,0 +1,31 @@
+{# Opening of the home page. Without JavaScript, or with reduced motion, only the last screen (.cover) shows. #}
+<div class="intro" id="intro" data-center="{{ center[0] }},{{ center[1] }}"
+     data-earth="{{ url_for('static', filename='earth.jpg') }}"
+     data-malaysia="{{ url_for('static', filename='malaysia.json') }}">
+  <div class="stage" id="stage">
+    <canvas class="layer" id="globe" role="img" aria-label="Animation: from a littered Earth to Malaysia, then to a model of Cyberjaya being cleaned up"></canvas>
+    <div class="layer clouds" id="clouds" aria-hidden="true"></div>
+
+    <div class="caption" id="caption">
+      <p class="caption-title">Plastic is everywhere.</p>
+      <p>Move your mouse or drag to turn the Earth. Scroll to come closer.</p>
+    </div>
+
+    <section class="cover" id="cover" aria-labelledby="coverTitle">
+      <img class="cover-logo" src="{{ url_for('static', filename='logo.png') }}" width="112" height="112" alt="">
+      <h1 id="coverTitle">Maklum</h1>
+      <p class="cover-topic">A civic issue tracking platform.</p>
+      <div class="cover-actions">
+        <a class="btn btn-clay" href="{{ url_for('issue_map') }}#report">Report an issue</a>
+        <a class="btn btn-outline-light" href="{{ url_for('issue_map') }}">
+          {%- if open_issues %}See {{ open_issues }} open issue{{ "s" if open_issues != 1 }}
+          {%- else %}See the map{% endif -%}
+        </a>
+        <a class="btn btn-outline-light" href="{{ url_for('records') }}">Records</a>
+        <a class="btn btn-outline-light" href="{{ url_for('guide') }}">Waste Guide</a>
+      </div>
+    </section>
+
+    <button class="btn btn-outline-light skip" id="skip" type="button">Skip intro</button>
+  </div>
+</div>

@@ -1,20 +1,81 @@
 {% extends "base.html" %}
-{% block content %}
-<h1 class="h3 mb-3">Dashboard</h1>
 
-<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+{% block body_class %}home{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='intro.css') }}">
+{% endblock %}
+
+{% block hero %}
+{% include "_intro.html" %}
+{% endblock %}
+
+{% block content %}
+{# Photos lead the page once there are some. #}
+{% set photos_section %}
+<section class="photo-section" aria-labelledby="photoTitle">
+  <div class="photo-heading">
+    <h2 class="h4" id="photoTitle">Before and after photos</h2>
+    {% if gallery %}
+    <div class="photo-controls">
+      <small class="text-muted" id="photoHint">Plays slowly by itself. Point at the photos or drag the orange bar to browse</small>
+      <button class="photo-play" id="photoPlay" type="button" aria-label="Pause slideshow" title="Pause"></button>
+    </div>
+    {% endif %}
+  </div>
+  {% if gallery %}
+  {# (tint, edge) pairs; cycling them keeps neighbouring cleanups different #}
+  {% set tints = [("#eaf1e2", "#6b8f4e"), ("#fbe9dc", "#e0702f"), ("#e2eef3", "#3f86a3"),
+                  ("#f4eed9", "#b08a2e"), ("#eee6f0", "#8a5a92")] %}
+  <div class="photo-strip" id="photoStrip" tabindex="0" role="region" aria-label="Cleanup photos, scroll sideways">
+    {% for cleanup in gallery %}
+    {% set tint = tints[loop.index0 % tints|length] %}
+    <article class="photo-group" style="--t: {{ tint[0] }}; --e: {{ tint[1] }}">
+      <header>
+        <b title="{{ cleanup.area }}">{{ cleanup.area }}</b>
+        <span>{{ cleanup.date }}</span>
+        <a href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">View record ›</a>
+      </header>
+      <div class="photo-pair">
+        {% for kind in photo_kinds if cleanup.photos.get(kind) %}
+        <a class="photo-card" href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">
+          <img src="{{ url_for('photo', filename=cleanup.photos[kind]) }}" draggable="false"
+               alt="{{ kind|capitalize }} cleanup at {{ cleanup.area }}, {{ cleanup.date }}">
+          <span class="photo-tag {{ kind }}">{{ kind|capitalize }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="photo-rail" id="photoRail">
+    <i role="slider" tabindex="0" aria-label="Scroll the photos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></i>
+  </div>
+  {% else %}
+  <div class="photo-empty">
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <rect x="6" y="8" width="108" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/>
+      <path d="M22 56 48 30 66 46 80 36 98 56z" style="fill: var(--m)"/>
+      <circle cx="88" cy="24" r="7" style="fill: var(--y)"/>
+    </svg>
+    <b>No cleanup photos yet</b>
+    Photos appear here after a team member adds a before or after photo to a record.
+  </div>
+  {% endif %}
+</section>
+{% endset %}
+{% if gallery %}{{ photos_section }}{% endif %}
+<div class="stats mb-4">
   {% for label, value in [
       ("Cleanup sessions", totals.sessions),
       ("Waste collected (kg)", "%.2f"|format(totals.weight)),
       ("Items collected", totals["items"]),
-      ("Volunteers (all sessions)", totals.volunteers),
+      ("Volunteer turns (all sessions)", totals.volunteers),
       ("Average cleanliness (/10)", "-" if totals.score is none else "%.1f"|format(totals.score)),
   ] %}
-  <div class="col">
-    <div class="card card-body h-100">
-      <div class="text-muted small">{{ label }}</div>
-      <div class="fs-3 fw-semibold">{{ value }}</div>
-    </div>
+  <div class="post">
+    <small>{{ label }}</small>
+    <strong data-count>{{ value }}</strong>
   </div>
   {% endfor %}
 </div>
@@ -23,20 +84,53 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card card-body h-100">
-      <h2 class="h6">Waste collected per session (kg)</h2>
+      <h2 class="h6 fw-bold">Waste collected per session (kg)</h2>
       <div style="height: 280px"><canvas id="weightChart" role="img" aria-label="Bar chart of waste collected per session"></canvas></div>
+      <div class="visually-hidden">
+        <table>
+          <caption>Waste collected per session (kg)</caption>
+          <thead><tr><th scope="col">Session</th><th scope="col">Waste (kg)</th></tr></thead>
+          <tbody>
+            {% for label in charts.labels %}
+            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.weights[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card card-body h-100">
-      <h2 class="h6">Waste by category, all sessions (kg)</h2>
+      <h2 class="h6 fw-bold">Waste by category, all sessions (kg)</h2>
       <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of waste weight by category"></canvas></div>
+      <div class="visually-hidden">
+        <table>
+          <caption>Waste by category, all sessions (kg)</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Waste (kg)</th></tr></thead>
+          <tbody>
+            {% for name in charts.categories %}
+            <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryWeights[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
   <div class="col-12">
-    <div class="card card-body">
-      <h2 class="h6">Cleanliness score before each cleanup (1-10)</h2>
+    <div class="card card-body panel-dark">
+      <h2 class="h6 fw-bold">Cleanliness score before each cleanup (1-10, 10 = very clean)</h2>
       <div style="height: 280px"><canvas id="scoreChart" role="img" aria-label="Line chart of cleanliness score per session"></canvas></div>
+      <div class="visually-hidden">
+        <table>
+          <caption>Cleanliness score before each cleanup (1 to 10, 10 is very clean)</caption>
+          <thead><tr><th scope="col">Session</th><th scope="col">Score</th></tr></thead>
+          <tbody>
+            {% for label in charts.labels %}
+            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.scores[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -49,38 +143,54 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
   const data = {{ charts|tojson }};
-  const green = "#198754";
+  const css = getComputedStyle(document.documentElement);
+  const colour = (name) => css.getPropertyValue(name).trim();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  Chart.defaults.font.family = "Overpass, sans-serif";
+  Chart.defaults.color = colour("--mu");
 
-  function draw(id, type, labels, values, yScale) {
+  function draw(id, type, labels, values, yScale, dark) {
+    const mark = colour(dark ? "--y" : "--m");
+    const grid = dark ? "rgba(212, 221, 201, .2)" : colour("--ln");
+    const ticks = { color: colour(dark ? "--lt" : "--mu") };
     new Chart(document.getElementById(id), {
       type: type,
       data: {
         labels: labels,
         datasets: [{
           data: values,
-          backgroundColor: green,
-          borderColor: green,
-          borderWidth: type === "line" ? 2 : 0,
+          backgroundColor: mark,
+          borderColor: mark,
+          borderWidth: type === "line" ? 3 : 0,
           pointRadius: 4,
           borderRadius: 4,
           maxBarThickness: 40,
         }],
       },
       options: {
-        animation: false,
+        animation: calm ? false : { duration: 900 },
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
         plugins: { legend: { display: false } },
-        scales: { x: { grid: { display: false } }, y: yScale },
+        scales: {
+          x: { grid: { display: false }, ticks: ticks },
+          y: { ...yScale, grid: { color: grid }, ticks: { ...ticks, ...yScale.ticks } },
+        },
       },
     });
   }
 
   draw("weightChart", "bar", data.labels, data.weights, { beginAtZero: true });
   draw("categoryChart", "bar", data.categories, data.categoryWeights, { beginAtZero: true });
-  draw("scoreChart", "line", data.labels, data.scores, { min: 1, max: 10, ticks: { stepSize: 1 } });
+  draw("scoreChart", "line", data.labels, data.scores, { min: 1, max: 10, ticks: { stepSize: 1 } }, true);
 </script>
 {% else %}
 <p class="text-muted">No cleanup records yet. Charts appear after the first record is added.</p>
 {% endif %}
+
+{% if not gallery %}{{ photos_section }}{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='intro.js') }}"></script>
 {% endblock %}
