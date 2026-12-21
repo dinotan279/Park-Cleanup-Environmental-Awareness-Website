@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS user (
     user_id       INTEGER PRIMARY KEY,
     username      TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
+    password_hash TEXT NOT NULL,
+    recovery_hash TEXT              -- hash of the one-time recovery code, used by Forgot password
 );
 
 CREATE TABLE IF NOT EXISTS area (

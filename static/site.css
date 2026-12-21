@@ -378,3 +378,11 @@ body.login-page {
 .sf-ig b { color: var(--y); font-weight: 800; }
 .sf-ig:hover span:not(.visually-hidden) { text-decoration: underline; text-underline-offset: 4px; }
 .sf-ig:focus-visible { outline: 3px solid var(--y); outline-offset: 3px; border-radius: 4px; }
+
+/* Forgot password */
+.login-forgot { margin: -6px 0 14px; text-align: right; }
+.login-forgot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.login-help { margin: -8px 0 16px; color: var(--mu); font-size: .875rem; }
+.recovery-input { text-transform: uppercase; letter-spacing: .06em; }
+.recovery-code { margin: 0 0 12px; padding: 16px 12px; border: 2px dashed var(--m); border-radius: 12px; background: #fff; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: clamp(1.15rem, 5.5vw, 1.6rem); font-weight: 800; letter-spacing: .08em; text-align: center; user-select: all; }
+a.login-submit { text-decoration: none; color: #fff; }

@@ -121,6 +121,32 @@ flask --app app create-user <username>
 You will be asked to type a password twice. It must be at least 8
 characters. Repeat this for each team member.
 
+The command also prints a **recovery code** (like `K7Q2-M9XD-4TRB-HW3F`).
+Give it to that team member. It is shown only once and stored only as a
+hash. If they forget their password they use **Forgot password?** on the
+login page: username + recovery code + a new password. That code then
+stops working and a new one is shown, so they must save the new one.
+
+To create many accounts at once, put one username per line in a text
+file (`#` starts a comment) and run:
+
+```bash
+flask --app app create-users members.txt
+```
+
+Each new account gets a random temporary password and a recovery code,
+printed once. Share each line privately. Members should first use
+**Forgot password?** with their recovery code to choose their own
+password. Do not commit the file or the printed list.
+
+If someone loses both password and code, an admin (anyone with console
+access to the server) can fix it:
+
+```bash
+flask --app app reset-password <username>   # sets a new password and prints a new code
+flask --app app recovery-code <username>    # only issues a new code (also for accounts made before this feature)
+```
+
 The database (`instance/park.db`) and its tables are created
 automatically the first time any `flask --app app` command runs.
 
