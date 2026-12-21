@@ -1,6 +1,7 @@
 """Smoke tests. Each test uses its own temporary database, never instance/park.db."""
 import io
 import re
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,9 +37,10 @@ class AppTest(unittest.TestCase):
             "WTF_CSRF_ENABLED": False,
             "DATABASE": str(Path(folder.name) / "test.db"),
         })
-        self.app.test_cli_runner().invoke(
+        created = self.app.test_cli_runner().invoke(
             args=["create-user", "tester", "--password", "test-password"]
         )
+        self.recovery_code = re.search(r"[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}", created.output).group(0)
         self.client = self.app.test_client()
 
     def login(self):
@@ -90,6 +92,106 @@ class AppTest(unittest.TestCase):
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
         self.client.post("/logout", data={"csrf_token": csrf})
         self.assertEqual(self.client.get("/records/new").status_code, 302)
+
+    def forgot(self, **changes):
+        data = {"username": "tester", "recovery_code": self.recovery_code,
+                "new_password": "brand-new-pass", "confirm_password": "brand-new-pass"}
+        data.update(changes)
+        return self.client.post("/forgot-password", data=data).get_data(as_text=True)
+
+    def can_log_in(self, password):
+        response = self.client.post("/login", data={"username": "tester", "password": password})
+        return response.status_code == 302
+
+    def test_forgot_password_with_recovery_code(self):
+        self.assertEqual(self.get_status("/forgot-password"), 200)
+        self.assertIn("Forgot password?", self.get_text("/login"))
+
+        page = self.forgot(recovery_code=self.recovery_code.lower().replace("-", " "))
+        self.assertIn("Password changed", page)
+        new_code = re.search(r"[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}", page).group(0)
+        self.assertNotEqual(new_code, self.recovery_code)
+        self.assertTrue(self.can_log_in("brand-new-pass"))
+        self.assertFalse(self.can_log_in("test-password"))
+
+        # A code works once: the old one is dead, the new one is live.
+        self.assertIn("do not match", self.forgot(new_password="another-pass1",
+                                                  confirm_password="another-pass1"))
+        self.assertIn("Password changed", self.forgot(recovery_code=new_code,
+                                                      new_password="another-pass1",
+                                                      confirm_password="another-pass1"))
+
+    def test_forgot_password_rejects_bad_input_without_using_up_the_code(self):
+        wrong = "ABCD-EFGH-JKMN-PQRS"
+        for changes, message in (
+            ({"recovery_code": wrong}, "do not match"),
+            ({"username": "nobody"}, "do not match"),
+            ({"recovery_code": ""}, "do not match"),
+            ({"new_password": "short", "confirm_password": "short"}, "at least 8 characters"),
+            ({"confirm_password": "different-pass"}, "not the same"),
+        ):
+            with self.subTest(changes=changes):
+                page = self.forgot(**changes)
+                self.assertIn(message, page)
+                self.assertNotIn("Password changed", page)
+        self.assertTrue(self.can_log_in("test-password"))
+        self.assertIn("Password changed", self.forgot())  # the code was never consumed
+
+    def test_admin_commands_reset_password_and_reissue_codes(self):
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(args=["recovery-code", "tester"])
+        code = re.search(r"[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}", result.output).group(0)
+        self.assertIn("Password changed", self.forgot(recovery_code=code))
+
+        result = runner.invoke(args=["reset-password", "tester", "--password", "admin-set-pass"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertTrue(self.can_log_in("admin-set-pass"))
+        self.assertNotEqual(runner.invoke(args=["recovery-code", "nobody"]).exit_code, 0)
+        self.assertNotEqual(
+            runner.invoke(args=["reset-password", "nobody", "--password", "long-enough-1"]).exit_code, 0)
+
+    def test_create_users_makes_many_accounts_with_working_codes(self):
+        names = Path(tempfile.mkdtemp()) / "names.txt"
+        names.write_text("# members\nzi.jing\nqi.shen  # secretary\n\ntester\nzi.jing\n", encoding="utf-8")
+        result = self.app.test_cli_runner().invoke(args=["create-users", str(names)])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Created 2 account(s)", result.output)
+        self.assertIn("already exists", result.output)
+        row = re.search(r"^zi\.jing\s+(\S+)\s+([A-Z2-9]{4}(?:-[A-Z2-9]{4}){3})$",
+                        result.output, re.M)
+        password, code = row.groups()
+        self.assertTrue(self.can_log_in("test-password"))
+        self.client.post("/logout")
+        response = self.client.post("/login", data={"username": "zi.jing", "password": password})
+        self.assertEqual(response.status_code, 302)
+        page = self.client.post("/forgot-password", data={
+            "username": "zi.jing", "recovery_code": code,
+            "new_password": "my-own-password", "confirm_password": "my-own-password"}
+        ).get_data(as_text=True)
+        self.assertIn("Password changed", page)
+
+        bad = Path(names.parent) / "bad.txt"
+        bad.write_text("ok.name\nhas space\n", encoding="utf-8")
+        result = self.app.test_cli_runner().invoke(args=["create-users", str(bad)])
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertNotIn("ok.name", self.get_text("/login"))
+
+    def test_database_without_recovery_column_is_upgraded(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "old.db"
+        old = sqlite3.connect(path)
+        old.execute("CREATE TABLE user (user_id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE,"
+                    " password_hash TEXT NOT NULL)")
+        old.execute("INSERT INTO user (username, password_hash) VALUES ('old', 'x')")
+        old.commit()
+        old.close()
+        app = create_app({"TESTING": True, "DATABASE": str(path)})
+        with app.app_context():
+            columns = [r["name"] for r in get_db().execute("PRAGMA table_info(user)")]
+        self.assertIn("recovery_hash", columns)
+        result = app.test_cli_runner().invoke(args=["recovery-code", "old"])
+        self.assertEqual(result.exit_code, 0)
 
     def test_visitor_cannot_add_a_record(self):
         response = self.client.post("/records/new", data=record_form())

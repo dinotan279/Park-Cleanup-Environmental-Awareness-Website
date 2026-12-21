@@ -1,6 +1,7 @@
 import hashlib
 import math
 import os
+import re
 import secrets
 import sqlite3
 import uuid
@@ -8,8 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import click
-from flask import (Flask, abort, current_app, flash, g, jsonify, redirect, render_template,
-                   request, send_from_directory, url_for)
+from flask import (Flask, abort, current_app, flash, g, jsonify, make_response, redirect,
+                   render_template, request, send_from_directory, url_for)
 from flask_login import (LoginManager, UserMixin, current_user, login_required, login_user,
                          logout_user)
 from flask_wtf import CSRFProtect
@@ -60,6 +61,29 @@ def close_db(_error=None):
     db = g.pop("db", None)
     if db is not None:
         db.close()
+
+
+# Recovery codes: 16 characters, no look-alikes (no 0/O, 1/I/L), about 79 bits.
+RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+NO_RECOVERY_CODE = generate_password_hash("no-recovery-code")  # checked when the user is unknown
+
+
+def new_recovery_code():
+    """A fresh code such as K7Q2-M9XD-4TRB-HW3F. Shown once, stored only as a hash."""
+    groups = ("".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(4)) for _ in range(4))
+    return "-".join(groups)
+
+
+def normalize_recovery_code(text):
+    return "".join(ch for ch in text.upper() if ch.isalnum())
+
+
+def set_recovery_code(db, username):
+    """Give a user a new recovery code and return it. Caller commits."""
+    code = new_recovery_code()
+    db.execute("UPDATE user SET recovery_hash = ? WHERE username = ?",
+               (generate_password_hash(normalize_recovery_code(code)), username))
+    return code
 
 
 def load_secret_key(instance_path):
@@ -230,7 +254,12 @@ def create_app(test_config=None):
 
     with app.app_context():
         schema = Path(app.root_path) / "schema.sql"
-        get_db().executescript(schema.read_text(encoding="utf-8"))
+        db = get_db()
+        db.executescript(schema.read_text(encoding="utf-8"))
+        # Databases made before Forgot password existed lack this column.
+        if "recovery_hash" not in {r["name"] for r in db.execute("PRAGMA table_info(user)")}:
+            db.execute("ALTER TABLE user ADD COLUMN recovery_hash TEXT")
+            db.commit()
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -676,6 +705,32 @@ def create_app(test_config=None):
             flash("Incorrect username or password. Please try again.", "danger")
         return render_template("login.html")
 
+    @app.route("/forgot-password", methods=["GET", "POST"])
+    def forgot_password():
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            code = normalize_recovery_code(request.form.get("recovery_code", ""))
+            new_password = request.form.get("new_password", "")
+            db = get_db()
+            row = db.execute("SELECT * FROM user WHERE username = ?", (username,)).fetchone()
+            stored = (row["recovery_hash"] if row else None) or NO_RECOVERY_CODE
+            matches = check_password_hash(stored, code)  # always checked, so timing does not reveal users
+            if not (row and row["recovery_hash"] and matches):
+                flash("That username and recovery code do not match.", "danger")
+            elif len(new_password) < 8:
+                flash("The new password must be at least 8 characters.", "danger")
+            elif new_password != request.form.get("confirm_password", ""):
+                flash("The two passwords are not the same.", "danger")
+            else:
+                with db:
+                    db.execute("UPDATE user SET password_hash = ? WHERE username = ?",
+                               (generate_password_hash(new_password), username))
+                    fresh = set_recovery_code(db, username)  # a code works only once
+                response = make_response(render_template("recovery_done.html", code=fresh))
+                response.headers["Cache-Control"] = "no-store"
+                return response
+        return render_template("forgot_password.html")
+
     @app.route("/logout", methods=["POST"])
     def logout():
         logout_user()
@@ -695,8 +750,74 @@ def create_app(test_config=None):
                     "INSERT INTO user (username, password_hash) VALUES (?, ?)",
                     (username, generate_password_hash(password)),
                 )
+                code = set_recovery_code(db, username)
         except sqlite3.IntegrityError:
             raise click.ClickException("That username already exists.")
         click.echo(f"Created user {username}.")
+        click.echo(f"Recovery code (give it to {username}, it is shown only once): {code}")
+
+    @app.cli.command("create-users")
+    @click.argument("names_file", type=click.File("r", encoding="utf-8"))
+    def create_users(names_file):
+        """Create accounts for many team members. One username per line; # starts a comment.
+
+        Each new account gets a random password and a recovery code, printed once.
+        Tell members to use "Forgot password?" first, so they choose their own password."""
+        usernames = []
+        for line in names_file:
+            name = line.split("#", 1)[0].strip()
+            if name and name not in usernames:
+                usernames.append(name)
+        if not usernames:
+            raise click.ClickException("No usernames found in that file.")
+        bad = [n for n in usernames if not re.fullmatch(r"[A-Za-z0-9._-]{3,30}", n)]
+        if bad:
+            raise click.ClickException(
+                "Usernames must be 3-30 letters, digits, dots, dashes or underscores: "
+                + ", ".join(bad))
+        db = get_db()
+        click.echo(f"{'username':<20}{'temporary password':<22}recovery code")
+        made = 0
+        for name in usernames:
+            if db.execute("SELECT 1 FROM user WHERE username = ?", (name,)).fetchone():
+                click.echo(f"{name:<20}(already exists, skipped)")
+                continue
+            password = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(12))
+            with db:
+                db.execute("INSERT INTO user (username, password_hash) VALUES (?, ?)",
+                           (name, generate_password_hash(password)))
+                code = set_recovery_code(db, name)
+            click.echo(f"{name:<20}{password:<22}{code}")
+            made += 1
+        click.echo(f"\nCreated {made} account(s). This list is shown only once; "
+                   "copy it now and share each line privately.")
+
+    @app.cli.command("reset-password")
+    @click.argument("username")
+    @click.password_option()
+    def reset_password(username, password):
+        """Set a new password for a team member who is locked out."""
+        if len(password) < 8:
+            raise click.ClickException("Password must be at least 8 characters.")
+        db = get_db()
+        with db:
+            cursor = db.execute("UPDATE user SET password_hash = ? WHERE username = ?",
+                                (generate_password_hash(password), username))
+            if not cursor.rowcount:
+                raise click.ClickException("No such user.")
+            code = set_recovery_code(db, username)
+        click.echo(f"Password changed for {username}.")
+        click.echo(f"New recovery code (shown only once): {code}")
+
+    @app.cli.command("recovery-code")
+    @click.argument("username")
+    def recovery_code(username):
+        """Issue a new recovery code (for older accounts, or when one is lost)."""
+        db = get_db()
+        with db:
+            if not db.execute("SELECT 1 FROM user WHERE username = ?", (username,)).fetchone():
+                raise click.ClickException("No such user.")
+            code = set_recovery_code(db, username)
+        click.echo(f"New recovery code for {username} (shown only once): {code}")
 
     return app
