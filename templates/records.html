@@ -43,8 +43,8 @@
         <tr>
           <th>Date</th><th>Area</th><th class="num">Volunteers</th><th class="num">Items</th>
           <th class="num">Plastic (kg)</th><th class="num">Paper (kg)</th><th class="num">Metal (kg)</th><th class="num">Other (kg)</th>
-          <th class="num">Total (kg)</th><th class="num">Score</th><th>Weather</th><th>Ground</th><th>Notes</th><th>Photos</th>
-          {% if current_user.is_authenticated %}<th>Actions</th>{% endif %}
+          <th class="num">Total (kg)</th><th class="num">Score</th><th>Weather</th><th>Ground</th><th>Notes</th>
+          <th class="row-actions">{{ "Actions" if current_user.is_authenticated else "Photos" }}</th>
         </tr>
       </thead>
       <tbody>
@@ -63,21 +63,19 @@
           <td>{{ r.weather or "-" }}</td>
           <td>{{ r.ground_condition or "-" }}</td>
           <td class="notes">{{ r.notes or "-" }}</td>
-          <td>
+          <td class="row-actions text-nowrap">
             {% if r.photo_count %}
-            <a class="tap-link" href="{{ url_for('record_photos', record_id=r.record_id) }}">View</a>
-            {% else %}-{% endif %}
-          </td>
-          {% if current_user.is_authenticated %}
-          <td class="text-nowrap">
+            <a class="tap-link" href="{{ url_for('record_photos', record_id=r.record_id) }}">{{ "Photos" if current_user.is_authenticated else "View" }}</a>
+            {% elif not current_user.is_authenticated %}-{% endif %}
+            {% if current_user.is_authenticated %}
             <a class="btn btn-outline-success btn-sm" href="{{ url_for('edit_record', record_id=r.record_id) }}">Edit</a>
             <form method="post" action="{{ url_for('delete_record', record_id=r.record_id) }}" class="d-inline"
                   onsubmit="return confirm('Delete this record? This cannot be undone.')">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-outline-danger btn-sm">Delete</button>
             </form>
+            {% endif %}
           </td>
-          {% endif %}
         </tr>
         {% endfor %}
       </tbody>

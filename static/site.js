@@ -123,6 +123,39 @@
   update();
 })();
 
+// Record form: add an area without reloading, so typed values and chosen photos stay.
+(() => {
+  const form = document.getElementById("areaForm");
+  const select = document.getElementById("area_id");
+  if (!form || !select) return; // with no areas yet there is nothing to lose: submit normally
+  const input = form.querySelector("#name");
+  const button = form.querySelector("button");
+  const status = form.querySelector("#areaStatus");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    status.textContent = "Adding area...";
+    try {
+      const response = await fetch(form.action, {
+        method: "POST", body: new FormData(form), headers: { Accept: "application/json" },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        status.textContent = result.error;
+        return;
+      }
+      select.add(new Option(result.name, result.id, true, true));
+      input.value = "";
+      status.textContent = `${result.name} added and selected.`;
+    } catch {
+      status.textContent = "Could not add the area. Check your connection, or that you are still logged in.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+
 // Count-up and fade-in. Does nothing when the visitor prefers reduced motion.
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -154,5 +187,38 @@
   document.querySelectorAll("main .card, main .stats").forEach((element) => {
     element.classList.add("reveal");
     observer.observe(element);
+  });
+})();
+
+// Navbar highlight: arriving from another page, it starts on that page's link and slides to this one.
+(() => {
+  const row = document.getElementById("navRow");
+  if (!row) return;
+  const links = [...row.querySelectorAll("a")];
+  const current = links.find((link) => link.hasAttribute("aria-current"));
+  if (!current) return;
+  const previous = links.find((link) => link.getAttribute("href") === sessionStorage.getItem("nav-last"));
+  sessionStorage.setItem("nav-last", current.getAttribute("href"));
+
+  const pill = document.createElement("span");
+  pill.className = "nav-pill";
+  pill.setAttribute("aria-hidden", "true");
+  row.append(pill);
+  row.classList.add("sliding");
+
+  let target = previous || current;
+  const place = () => {
+    links.forEach((link) => link.classList.toggle("on", link === target));
+    pill.style.width = `${target.offsetWidth}px`;
+    pill.style.translate = `${target.offsetLeft}px`;
+  };
+
+  document.fonts.ready.then(() => {
+    place();
+    pill.getBoundingClientRect(); // settle at the start before turning the animation on
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) pill.classList.add("moving");
+    target = current;
+    place();
+    new ResizeObserver(place).observe(row);
   });
 })();

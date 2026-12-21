@@ -1,0 +1,176 @@
+/* About Us page (templates/about.html). Loaded on /about only. Every class starts with ab-.
+   Uses the site palette from site.css: --d --m --y --bg --ink --lt --mu --ln --ln2. */
+
+/* The page manages its own width, so the shared <main> container steps aside here. */
+body.about main { max-width: none; padding: 0 !important; }
+
+.ab-wrap { width: 100%; max-width: 1140px; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+.ab-sec { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+
+/* Type */
+.ab-eyebrow { display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; color: var(--d); font-weight: 800; font-size: .8125rem; letter-spacing: .14em; text-transform: uppercase; }
+.ab-eyebrow::before { content: ""; width: 2.25rem; height: 3px; border-radius: 2px; background: var(--y); }
+.ab-eyebrow-light { color: var(--lt); }
+.ab-sec h2, .ab-cta h2 { font-weight: 900; font-size: clamp(1.9rem, 4.2vw, 3rem); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+.ab-story h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); }
+.ab-lead { font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.5; color: var(--ink); }
+.ab-sec p { max-width: 62ch; }
+.ab-head { max-width: 46rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+
+/* 1. Hero: photo with a moss-tinted shade, headline lower right. Reuses the site's .hero rule that tucks it under the navbar. */
+.ab-hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(560px, 86vh, 760px); overflow: hidden; background: var(--d); padding-bottom: clamp(5rem, 10vw, 7.5rem); isolation: isolate; }
+.ab-hero-img { position: absolute; left: 0; width: 100%; top: -8%; height: 116%; object-fit: cover; object-position: 50% 62%; z-index: -2; will-change: transform; }
+.ab-hero-shade { position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(to top, rgba(47, 62, 42, .9) 0%, rgba(47, 62, 42, .55) 38%, rgba(47, 62, 42, 0) 72%),
+    linear-gradient(to bottom, rgba(47, 62, 42, .55), rgba(47, 62, 42, 0) 28%),
+    linear-gradient(to left, rgba(47, 62, 42, .6), rgba(47, 62, 42, 0) 65%); }
+.ab-hero-inner { display: flex; justify-content: flex-end; }
+.ab-hero-copy { max-width: 39rem; text-align: left; }
+.ab-hero .ab-eyebrow { margin: 0 0 1rem; }
+.ab-hero h1 { max-width: none; margin-bottom: 1rem; font-size: clamp(2.4rem, 5.2vw, 4.25rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; text-shadow: 0 2px 24px rgba(20, 30, 15, .35); }
+.ab-hero .ab-hero-lead { max-width: 46ch; text-wrap: pretty; color: #fff !important; font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.5; text-shadow: 0 1px 14px rgba(20, 30, 15, .5); }
+/* Asymmetric organic edge into the light page */
+.ab-edge { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(50px, 8vw, 110px); fill: var(--bg); }
+.ab-edge-top { top: -1px; bottom: auto; }
+
+/* 2. Story: image-led, offset split */
+.ab-story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.ab-story-photo { position: relative; margin: 0; aspect-ratio: 4 / 5; }
+.ab-story-photo::before { content: ""; position: absolute; inset: 1.5rem -1.5rem -1.5rem 1.5rem; border-radius: 2px; background: var(--m); opacity: .28; }
+.ab-story-photo { overflow: visible; }
+.ab-story-photo img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: 22% 55%; border-radius: 2px; box-shadow: 0 18px 40px rgba(29, 38, 25, .2); }
+.ab-quote { margin: 1.5rem 0; padding: .25rem 0 .25rem 1.25rem; border-left: 4px solid var(--y); font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 800; line-height: 1.3; color: var(--d); }
+
+/* 3. Mission: type-led on dark moss, no photo, no figures */
+.ab-mission { position: relative; overflow: hidden; background: var(--d); color: #fff; }
+.ab-mission::before { content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400' fill='none' stroke='%236b8f4e' stroke-width='1.5' opacity='.35'%3E%3Cellipse cx='470' cy='120' rx='40' ry='22'/%3E%3Cellipse cx='470' cy='120' rx='90' ry='50'/%3E%3Cellipse cx='470' cy='120' rx='145' ry='80'/%3E%3Cellipse cx='470' cy='120' rx='205' ry='112'/%3E%3Cellipse cx='470' cy='120' rx='270' ry='146'/%3E%3Cellipse cx='470' cy='120' rx='340' ry='182'/%3E%3C/svg%3E");
+  background-size: min(900px, 120%); background-repeat: no-repeat; background-position: 100% 0; }
+.ab-mission .ab-wrap { position: relative; }
+.ab-statement { max-width: 18ch; margin-bottom: clamp(2.5rem, 6vw, 4rem); font-size: clamp(2.4rem, 6.5vw, 5rem) !important; line-height: .98 !important; letter-spacing: -.03em !important; }
+.ab-statement em { font-style: normal; color: var(--y); }
+.ab-principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); margin: 0; padding: 0; list-style: none; counter-reset: p; }
+.ab-principles li { padding-top: 1.25rem; border-top: 2px solid rgba(212, 221, 201, .35); counter-increment: p; }
+.ab-principles li::before { content: "0" counter(p); display: block; margin-bottom: .5rem; color: var(--y); font-weight: 900; font-size: .9rem; letter-spacing: .1em; }
+.ab-principles b { display: block; margin-bottom: .4rem; font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.ab-principles span { color: var(--lt); line-height: 1.55; }
+
+/* 4. How it works: two tracks, one section */
+.ab-track { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 4.5rem); align-items: center; }
+.ab-track + .ab-track { margin-top: clamp(3.5rem, 8vw, 6rem); padding-top: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--ln); }
+.ab-track-tag { display: flex; align-items: center; gap: .6rem; margin: 0 0 .75rem; font-weight: 800; font-size: .95rem; color: var(--d); }
+.ab-track-tag span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--d); color: #fff; font-size: .85rem; }
+.ab-track-b .ab-track-tag span { background: var(--y); color: var(--ink); }
+.ab-track h3 { margin-bottom: 1.25rem; font-size: clamp(1.5rem, 2.8vw, 2.1rem); font-weight: 900; line-height: 1.1; letter-spacing: -.02em; }
+.ab-steps { position: relative; margin: 0 0 1.25rem; padding: 0; list-style: none; counter-reset: s; }
+.ab-steps li { position: relative; padding: 0 0 1.25rem 3.25rem; counter-increment: s; line-height: 1.55; }
+.ab-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--m); background: var(--bg); color: var(--d); font-weight: 900; z-index: 1; }
+.ab-track-b .ab-steps li::before { border-color: var(--y); }
+.ab-steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(1.125rem - 1px); top: 2.25rem; bottom: 0; width: 2px; background: var(--ln); }
+.ab-steps b { display: block; font-weight: 800; }
+.ab-after { margin: 0 0 .25rem; color: var(--mu); font-weight: 600; }
+.ab-link { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; font-weight: 800; color: var(--d); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.ab-link:hover { color: var(--ink); }
+.ab-link span { transition: translate .2s; }
+.ab-link:hover span { translate: 4px 0; }
+
+.ab-mosaic { display: grid; gap: .75rem; }
+.ab-mosaic img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2px; box-shadow: 0 10px 26px rgba(29, 38, 25, .16); transition: transform .5s cubic-bezier(.22, 1, .36, 1), box-shadow .3s; }
+.ab-mosaic img:hover { transform: scale(1.02); box-shadow: 0 16px 34px rgba(29, 38, 25, .24); }
+.ab-mosaic { overflow: visible; }
+.ab-mosaic-a { grid-template-columns: 1.05fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1 / 1.02; }
+.ab-mosaic-a .m1 { grid-row: 1 / 3; }
+.ab-mosaic-a .m2 { object-position: 30% 50%; }
+.ab-mosaic-a .m3 { object-position: 50% 70%; }
+.ab-mosaic-b { grid-template-columns: 1fr 1fr; align-items: stretch; aspect-ratio: 1.05 / 1; }
+.ab-mosaic-b .m1 { object-position: 50% 62%; }
+.ab-mosaic-b .m2 { margin-top: 2.5rem; object-position: 52% 60%; }
+
+/* 5. Project: formal, definition-list layout */
+.ab-project { background: #fff; box-shadow: inset 0 1px 0 var(--ln), inset 0 -1px 0 var(--ln); }
+.ab-project-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 6vw, 4.5rem); align-items: center; }
+.ab-project h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.ab-facts { margin: 1.75rem 0 0; }
+.ab-facts > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--ln); }
+.ab-facts > div:last-child { border-bottom: 1px solid var(--ln); }
+.ab-facts dt { color: var(--d); font-weight: 800; font-size: .8125rem; letter-spacing: .1em; text-transform: uppercase; padding-top: .2rem; }
+.ab-facts dd { margin: 0; line-height: 1.55; }
+.ab-project-photo { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 2px; }
+.ab-project-photo img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.78) contrast(.97); }
+
+/* 6. People: text only. Leadership, secretariat, then a directory of divisions. */
+.ab-team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 4vw, 3rem); margin: 0; padding: 0; list-style: none; }
+.ab-team li { padding: 1.25rem 0 1.4rem; border-top: 1px solid var(--ln); }
+.ab-role { margin: 0 0 .5rem; color: var(--d); font-weight: 800; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; line-height: 1.3; }
+.ab-team h3 { margin: 0; font-weight: 900; letter-spacing: -.01em; line-height: 1.1; text-wrap: balance; }
+
+
+/* Leadership: big names, a thick yellow rule on top */
+.ab-team-lead li { border-top: 4px solid var(--y); padding-top: 1.4rem; padding-bottom: 1.9rem; }
+.ab-team-lead h3 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.ab-team-sec h3 { font-size: clamp(1.25rem, 2.2vw, 1.55rem); }
+.ab-team-sec { margin-bottom: clamp(2.5rem, 6vw, 4rem); }
+
+/* Divisions: a directory. Title on the left, members listed on the right. */
+.ab-divisions { border-bottom: 1px solid var(--ln); }
+.ab-division { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 1rem clamp(1.5rem, 4vw, 3rem); padding: 1.5rem 0; border-top: 1px solid var(--ln); }
+.ab-division header { border-left: 4px solid var(--y); padding-left: 1rem; align-self: start; }
+.ab-division h3 { margin: 0 0 .25rem; font-size: 1.2rem; font-weight: 900; line-height: 1.2; color: var(--d); }
+.ab-division header p { margin: 0; color: var(--mu); font-size: .875rem; font-weight: 600; }
+.ab-division ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem 1.5rem; margin: 0; padding: 0; list-style: none; align-self: center; }
+.ab-division li { position: relative; padding: .45rem 0 .45rem 1.15rem; font-weight: 600; font-size: 1.05rem; }
+.ab-division li small { display: block; margin-top: .1rem; color: var(--mu); font-weight: 600; font-size: .8125rem; line-height: 1.35; }
+.ab-division li::before { content: ""; position: absolute; left: 0; top: 50%; width: .5rem; height: .5rem; margin-top: -.25rem; border-radius: 50%; background: var(--m); }
+
+/* 7. Final CTA: photo band, moss shade, organic top edge */
+.ab-cta { position: relative; display: flex; align-items: center; min-height: clamp(420px, 60vh, 560px); padding-block: clamp(6rem, 12vw, 8rem) 4.5rem; overflow: hidden; color: #fff; isolation: isolate; text-align: center; background: var(--d); }
+.ab-cta-img { position: absolute; left: 0; width: 100%; top: -8%; height: 116%; object-fit: cover; object-position: 50% 55%; z-index: -2; will-change: transform; }
+.ab-cta-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgba(47, 62, 42, .72), rgba(47, 62, 42, .62) 55%, rgba(47, 62, 42, .85)); }
+.ab-cta-inner { position: relative; }
+.ab-cta h2 { max-width: 20ch; margin: 0 auto 1rem; text-shadow: 0 2px 22px rgba(20, 30, 15, .4); }
+.ab-cta p { margin: 0 auto 1.75rem; max-width: 40ch; text-wrap: balance; color: #fff; font-size: 1.2rem; text-shadow: 0 1px 12px rgba(20, 30, 15, .5); }
+.ab-cta .btn-lg { padding-inline: 2rem; font-size: 1.15rem; border-radius: 999px; box-shadow: 0 8px 24px rgba(20, 30, 15, .3); }
+.ab-cta .btn-lg:focus-visible { outline-color: #fff !important; }
+.ab-cta .ab-credit { max-width: none; text-align: center; }
+.ab-credit { position: absolute; left: 0; right: 0; bottom: .75rem; margin: 0 !important; padding-inline: 1rem; font-size: .75rem !important; color: var(--lt) !important; opacity: .85; text-shadow: none !important; }
+
+/* Motion: only when scripts run and the visitor has not asked for less */
+@media (prefers-reduced-motion: no-preference) {
+  .ab-js .ab-rv { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.22, 1, .36, 1), transform .8s cubic-bezier(.22, 1, .36, 1); }
+  .ab-js .ab-rv.in { opacity: 1; transform: none; }
+  .ab-js .ab-principles li:nth-child(2), .ab-js .ab-team li:nth-child(2) { transition-delay: .1s; }
+  .ab-js .ab-principles li:nth-child(3), .ab-js .ab-team li:nth-child(3) { transition-delay: .2s; }
+  .ab-js .ab-team li:nth-child(4) { transition-delay: .3s; }
+  .ab-js .ab-hero-copy > * { animation: ab-rise .9s cubic-bezier(.22, 1, .36, 1) both; }
+  .ab-js .ab-hero-copy > :nth-child(2) { animation-delay: .12s; }
+  .ab-js .ab-hero-copy > :nth-child(3) { animation-delay: .24s; }
+}
+@keyframes ab-rise { from { opacity: 0; transform: translateY(22px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ab-mosaic img:hover { translate: none; transform: none; }
+  .ab-hero-img, .ab-cta-img { transform: none !important; }
+}
+
+/* Tablet and phone */
+@media (max-width: 991px) {
+  .ab-track, .ab-project-grid, .ab-story-grid { grid-template-columns: minmax(0, 1fr); }
+  .ab-track-b .ab-mosaic { order: 2; }
+  .ab-story-photo { max-width: 28rem; aspect-ratio: 4 / 3.4; margin-right: 1.5rem; }
+  .ab-principles { grid-template-columns: minmax(0, 1fr); }
+  .ab-mosaic-a, .ab-mosaic-b { max-width: 34rem; }
+}
+@media (max-width: 767px) {
+  .ab-team { grid-template-columns: minmax(0, 1fr); }
+  .ab-team-sec li:first-child { border-bottom: 0; padding-bottom: .4rem; }
+  .ab-division { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 479px) { .ab-division ul { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .ab-hero { min-height: 600px; align-items: flex-end; }
+  .ab-hero-img { object-position: 40% 66%; }
+  .ab-hero-inner { justify-content: flex-start; }
+  .ab-hero-shade { background: linear-gradient(to top, rgba(47, 62, 42, .95) 0%, rgba(47, 62, 42, .7) 45%, rgba(47, 62, 42, .1) 80%), linear-gradient(to bottom, rgba(47, 62, 42, .6), rgba(47, 62, 42, 0) 30%); }
+  .ab-facts > div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .ab-cta { padding-bottom: 5rem; }
+}

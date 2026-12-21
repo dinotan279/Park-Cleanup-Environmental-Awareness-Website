@@ -8,7 +8,7 @@
   var STATUS_LABEL = { unsolved: "Unsolved", pending: "Pending", solved: "Solved" };
 
   var map = L.map(el, {
-    center: center, zoom: 16, minZoom: 12, maxZoom: 19,
+    center: center, zoom: 16, minZoom: 7, maxZoom: 19,
     maxBounds: bounds.pad(0.05), maxBoundsViscosity: 1,
   });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -158,7 +158,7 @@
 
   function place(latlng, source) {
     if (!bounds.contains(latlng)) {
-      status.textContent = "That spot is outside the map area (Cyberjaya and Putrajaya).";
+      status.textContent = "That spot is outside the map area (Peninsular Malaysia).";
       return;
     }
     latInput.value = latlng.lat.toFixed(6);

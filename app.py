@@ -35,8 +35,8 @@ FLAG_REASONS = {
     "location": "Wrong location",
     "other": "Other",
 }
-# The map covers roughly Cyberjaya and Putrajaya (about 18 km by 15 km).
-MAP_BOUNDS = {"south": 2.84, "north": 3.00, "west": 101.60, "east": 101.74}
+# The map covers Peninsular (West) Malaysia; it opens centred on the MMU campus.
+MAP_BOUNDS = {"south": 1.15, "north": 6.80, "west": 99.55, "east": 104.65}
 MAP_CENTER = (2.9283, 101.6419)  # MMU Cyberjaya campus
 FLAGS_TO_HIDE = 3
 REPORTS_PER_HOUR = 10
@@ -172,7 +172,7 @@ def parse_issue(form):
         errors.append("Choose the location on the map.")
     elif not (MAP_BOUNDS["south"] <= lat <= MAP_BOUNDS["north"]
               and MAP_BOUNDS["west"] <= lng <= MAP_BOUNDS["east"]):
-        errors.append("The location must be inside the map area (Cyberjaya and Putrajaya).")
+        errors.append("The location must be inside the map area (Peninsular Malaysia).")
     values["lat"], values["lng"] = lat, lng
     return values, errors
 
@@ -286,8 +286,11 @@ def create_app(test_config=None):
                 "area": row["area_name"], "photos": {},
             })
             cleanup["photos"][row["kind"]] = row["filename"]
+        open_issues = get_db().execute(
+            "SELECT COUNT(*) FROM issue WHERE hidden = 0 AND status != 'solved'"
+        ).fetchone()[0]
         return render_template(
-            "dashboard.html", totals=totals, charts=charts,
+            "dashboard.html", center=MAP_CENTER, open_issues=open_issues, totals=totals, charts=charts,
             gallery=list(gallery.values()), photo_kinds=PHOTO_KINDS,
         )
 
@@ -298,12 +301,7 @@ def create_app(test_config=None):
 
     @app.route("/about")
     def about():
-        activities = get_db().execute(
-            """SELECT r.cleanup_date, a.name AS area_name
-               FROM cleanup_record r JOIN area a USING (area_id)
-               ORDER BY r.cleanup_date DESC, r.record_id DESC"""
-        ).fetchall()
-        return render_template("about.html", activities=activities)
+        return render_template("about.html")
 
     @app.route("/records")
     def records():
@@ -481,15 +479,26 @@ def create_app(test_config=None):
     def add_area():
         name = " ".join(request.form.get("name", "").split())[:100]
         db = get_db()
+        error = area_id = None
         if not name:
-            flash("Enter an area name.", "danger")
+            error = "Enter an area name."
         elif db.execute("SELECT 1 FROM area WHERE lower(name) = lower(?)", (name,)).fetchone():
-            flash("That area already exists.", "danger")
+            error = "That area already exists."
         else:
             with db:
-                db.execute("INSERT INTO area (name) VALUES (?)", (name,))
-            flash("Area added.", "success")
+                area_id = db.execute("INSERT INTO area (name) VALUES (?)", (name,)).lastrowid
+        # The record form adds areas in the background, so what has been typed stays on the page.
+        if request.accept_mimetypes.best == "application/json":
+            if error:
+                return jsonify(error=error), 400
+            return jsonify(id=area_id, name=name)
+        flash(error or "Area added.", "danger" if error else "success")
         return redirect(url_for("add_record"))
+
+    @app.route("/intro")
+    def intro():
+        # The opening is part of the home page now; old links still work.
+        return redirect(url_for("dashboard"))
 
     @app.route("/map")
     def issue_map():

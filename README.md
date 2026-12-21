@@ -17,7 +17,7 @@ progress, and promote environmental awareness.
 | **Dashboard** (`/`) | Five key statistics and three charts, all calculated from the stored records | Everyone |
 | **Records** (`/records`) | A table of every cleanup session, including each session's total weight, with search and filters by park area and date | Everyone can view; team members can edit and delete |
 | **Add / Edit Record** (`/records/new`) | A form for entering a cleanup session, and for adding a new park area | Team members only |
-| **Map** (`/map`) | A map of Cyberjaya and Putrajaya with pins for problems found in the area (litter, damaged facilities, bin problems, standing water). Solved pins show before and after photos | Everyone can view, report a problem with a photo, and flag a pin; team members manage pins |
+| **Map** (`/map`) | A map of Peninsular (West) Malaysia, centred on the MMU campus, with pins for problems found in the area (litter, damaged facilities, bin problems, standing water). Solved pins show before and after photos | Everyone can view, report a problem with a photo, and flag a pin; team members manage pins |
 | **Waste Guide** (`/guide`) | Waste separation by category, Malaysian recycling bin colours, why litter matters, everyday tips and cleanup safety | Everyone |
 | **About Us** (`/about`) | Project background, objectives, team roles, and a list of completed cleanups taken from the records | Everyone |
 | **Team Login** (`/login`) | Sign-in for team members | Team members |
@@ -50,7 +50,7 @@ weather, location and area size also affect the results.
   account. Reports appear on the map straight away.
 - A report needs a photo, a type (litter, damaged facilities, bin problem,
   standing water or drainage), a short description, and a location inside
-  the map area (roughly Cyberjaya and Putrajaya, set by `MAP_BOUNDS` in
+  the map area (Peninsular Malaysia, set by `MAP_BOUNDS` in
   `app.py`). On a phone, the photo field opens the camera and the location
   fills in automatically; otherwise tap the map to place the pin.
 - Status is **Unsolved**, **Pending** (the team cannot solve it, or someone
@@ -267,7 +267,7 @@ Five tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 - [ ] Confirm the cleanliness scoring method (a proposed 1–10 scale is
       in [DESIGN.md](DESIGN.md#清洁度评分建议未确认))
 - [ ] Agree a consistent waste weighing and counting method
-- [ ] Add team member names to the About Us page
+- [x] Add team member names to the About Us page
       (`templates/about.html`), with each member's permission
 - [x] Choose a hosting platform with persistent storage: PythonAnywhere
       free tier (keeps files, HTTPS included, no cost)

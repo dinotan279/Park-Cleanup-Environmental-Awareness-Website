@@ -53,6 +53,10 @@ class AppTest(unittest.TestCase):
         with self.client.get(url) as response:
             return response.status_code
 
+    def get_text(self, url):
+        with self.client.get(url) as response:
+            return response.get_data(as_text=True)
+
     def test_public_pages_load(self):
         for url in ("/", "/records", "/guide", "/about", "/login",
                     "/static/site.css", "/static/site.js"):
@@ -142,6 +146,15 @@ class AppTest(unittest.TestCase):
                          if f'<td class="text-nowrap">{day}</td>' in page}
                 self.assertEqual(shown, expected)
 
+    def test_area_can_be_added_without_leaving_the_form(self):
+        self.login()
+        headers = {"Accept": "application/json"}
+        response = self.client.post("/areas/new", data={"name": "Lake side"}, headers=headers)
+        self.assertEqual(response.get_json(), {"id": 2, "name": "Lake side"})
+        response = self.client.post("/areas/new", data={"name": "lake side"}, headers=headers)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json(), {"error": "That area already exists."})
+
     def test_bad_values_are_rejected(self):
         self.login()
         for changes in ({"cleanliness_score": "11"}, {"volunteers": "0"},
@@ -192,8 +205,28 @@ class AppTest(unittest.TestCase):
         self.assertIsNone(pins[0]["manage"])
         self.assertEqual(len(list(self.uploads.iterdir())), 1)
 
+    def test_home_page_links_to_the_map_and_counts_open_issues(self):
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn('href="/map#report"', page)
+        self.assertIn("See the map", page)
+        self.report()
+        self.assertIn("See 1 open issue<", self.client.get("/").get_data(as_text=True))
+
+    def test_reports_accepted_across_peninsular_malaysia_only(self):
+        self.report(lat="1.5535", lng="110.3593")             # Kuching (East Malaysia)
+        self.assertEqual(self.issue_count(), 0)
+        self.report(lat="5.4141", lng="100.3288")             # George Town, Penang
+        self.assertEqual(self.issue_count(), 1)
+
+    def test_every_page_links_to_instagram_and_about_lists_the_team(self):
+        self.assertIn("https://www.instagram.com/maklum.my", self.get_text("/"))
+        about = self.get_text("/about")
+        self.assertIn("https://www.instagram.com/maklum.my", about)
+        for name in ("Nur Balqish binti Ahmad Azrai", "Dino Tan Hung Li", "Jaclyn Chua Jie Yin"):
+            self.assertIn(name, about)
+
     def test_bad_reports_are_rejected(self):
-        self.report(lat="40", lng="-70")                      # outside Cyberjaya/Putrajaya
+        self.report(lat="40", lng="-70")                      # outside Peninsular Malaysia
         self.report(lat="nan", lng="101.64")
         self.report(category="nonsense")
         self.report(description="x")

@@ -2,13 +2,14 @@
 {% block content %}
 <h1 class="h3 mb-3">{{ "Edit" if record_id else "Add" }} Cleanup Record</h1>
 
-<form method="post" action="{{ url_for('add_area') }}" class="card card-body mb-3">
+<form method="post" action="{{ url_for('add_area') }}" class="card card-body mb-3" id="areaForm">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label class="form-label" for="name">New area (only if it is not in the list below)</label>
   <div class="input-group">
     <input class="form-control" id="name" name="name" maxlength="100" required>
     <button class="btn btn-outline-success">Add area</button>
   </div>
+  <div class="form-text" id="areaStatus" role="status"></div>
 </form>
 
 {% if areas %}
@@ -37,8 +38,9 @@
       <input class="form-control" type="number" id="total_items" name="total_items" min="0" value="{{ values.total_items }}" required>
     </div>
     <div class="col-md-4">
-      <label class="form-label" for="cleanliness_score">Cleanliness score before cleanup (1-10)</label>
-      <input class="form-control" type="number" id="cleanliness_score" name="cleanliness_score" min="1" max="10" value="{{ values.cleanliness_score }}" required>
+      <label class="form-label" for="cleanliness_score">Cleanliness before cleanup (1-10)</label>
+      <input class="form-control" type="number" id="cleanliness_score" name="cleanliness_score" min="1" max="10" value="{{ values.cleanliness_score }}" aria-describedby="scoreHelp" required>
+      <div class="form-text" id="scoreHelp">1 = very dirty, 10 = very clean</div>
     </div>
     {% for field in weight_fields %}
     <div class="col-md-3">

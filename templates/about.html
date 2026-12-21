@@ -1,47 +1,235 @@
 {% extends "base.html" %}
-{% block title %}About Us - Park Cleanup{% endblock %}
-{% block content %}
-<h1 class="h3 mb-3">About Us</h1>
-<p>
-  This is a university assignment project. We clean up parks, record what we collect,
-  and use the data to show progress and raise environmental awareness.
-</p>
+{% block title %}About Us - Maklum{% endblock %}
+{% block body_class %}about{% endblock %}
 
-<h2 class="h4 mt-4">Our Objectives</h2>
-<ul>
-  <li>Record data from park cleanup sessions.</li>
-  <li>Track rubbish quantity, weight, categories and location.</li>
-  <li>Monitor cleanliness over time.</li>
-  <li>Share waste separation guidelines and practical environmental tips.</li>
-</ul>
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='about.css') }}">
+{% endblock %}
 
-<h2 class="h4 mt-4">Our Team</h2>
-{# Replace "To be added" with each member's name or nickname, with their permission. #}
-<div class="row row-cols-1 row-cols-md-4 g-3">
-  {% for role, name in [
-      ("Planning and coordination", "To be added"),
-      ("Frontend development", "To be added"),
-      ("Backend development", "To be added"),
-      ("Database design", "To be added"),
-  ] %}
-  <div class="col">
-    <div class="card card-body h-100">
-      <div class="text-muted small">{{ role }}</div>
-      <div class="fw-semibold">{{ name }}</div>
+{# ------------------------------------------------------------------
+   Team roster, from the confirmed name list. Edit names here.
+   A member can have an optional `note`, shown as small grey text under the name.
+   ------------------------------------------------------------------ #}
+{% set leaders = [
+  {"role": "Director", "name": "Nur Balqish binti Ahmad Azrai"},
+  {"role": "Assistant Director", "name": "Dino Tan Hung Li"},
+] %}
+{% set secretariat = [
+  {"role": "Secretary", "name": "Yong Zi Jing"},
+  {"role": "Assistant Secretary", "name": "Leong Qi Shen"},
+] %}
+{% set divisions = [
+  {"title": "Creative Design Division", "members": [
+    {"name": "Lim Shao Qi"},
+  ]},
+  {"title": "Tech Development Division", "members": [
+    {"name": "Dino Tan Hung Li", "note": "Website planning, design and development"},
+    {"name": "Lawrence Tan Yang Yi", "note": "Testing and content support"},
+  ]},
+  {"title": "Publicity", "members": [
+    {"name": "Chan Wei Le"},
+    {"name": "Khaw Zhi Heng"},
+    {"name": "Chong Wei Xian"},
+    {"name": "Chen Lik Shen"},
+  ]},
+  {"title": "Fieldwork Division", "members": [
+    {"name": "Abdullah Saleh Abdallah"},
+    {"name": "Soh Johnson"},
+    {"name": "Azaher Mohamed Ismail"},
+    {"name": "Yu Jialing"},
+    {"name": "Eng Li Xin"},
+    {"name": "Goh Wei Hong"},
+    {"name": "Munzer Kamal Ahmed"},
+    {"name": "Rafiqul Islam Siam"},
+    {"name": "Yap Qian Ning"},
+    {"name": "Jaclyn Chua Jie Yin"},
+  ]},
+] %}
+
+{% block hero %}
+<header class="hero ab-hero">
+  <img class="ab-hero-img" id="abHeroImg" src="{{ url_for('static', filename='about/hero.jpg') }}"
+       width="2000" height="1333" fetchpriority="high" decoding="async"
+       alt="Families and friends sitting on a wide park lawn in Kuala Lumpur, with city towers behind the trees">
+  <div class="ab-hero-shade" aria-hidden="true"></div>
+  <div class="ab-wrap ab-hero-inner">
+    <div class="ab-hero-copy">
+      <p class="ab-eyebrow ab-eyebrow-light">About Maklum</p>
+      <h1>Clean parks start with people who notice.</h1>
+      <p class="ab-hero-lead">Maklum helps the community point out problems in public green spaces, and keeps a clear record of the cleanups that follow.</p>
     </div>
   </div>
-  {% endfor %}
-</div>
+  <svg class="ab-edge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 120V70C150 20 290 8 450 38c150 28 250 62 430 40 170-20 290-72 560-38v80z"/>
+  </svg>
+</header>
+{% endblock %}
 
-<h2 class="h4 mt-4">Cleanup Activities Completed</h2>
-{% if activities %}
-<ul>
-  {% for a in activities %}
-  <li>{{ a.cleanup_date }}: {{ a.area_name }}</li>
-  {% endfor %}
-</ul>
-<p>See the <a href="{{ url_for('dashboard') }}">dashboard</a> for impact statistics.</p>
-{% else %}
-<p class="text-muted">No activities recorded yet.</p>
-{% endif %}
+{% block content %}
+
+{# 2. OUR STORY #}
+<section class="ab-sec ab-story" aria-labelledby="storyTitle">
+  <div class="ab-wrap ab-story-grid">
+    <figure class="ab-story-photo ab-rv">
+      <img src="{{ url_for('static', filename='about/story.jpg') }}" width="1400" height="933" loading="lazy" decoding="async"
+           alt="Friends and families relaxing on a grassy slope under large shady trees in a city park, bicycles resting nearby">
+    </figure>
+    <div class="ab-story-text ab-rv">
+      <p class="ab-eyebrow">Our Story</p>
+      <h2 id="storyTitle">Cleanups matter.<br>Following them is harder.</h2>
+      <p class="ab-lead">Community cleanups do real good, but their activities and progress are not always easy to document or follow.</p>
+      <blockquote class="ab-quote">Maklum was created to make community cleanup activities easier to record and track.</blockquote>
+      <p>We bring cleanup records and environmental information together in one place, so these efforts are more visible and easier to understand, for the team and for anyone who cares about the same spaces.</p>
+    </div>
+  </div>
+</section>
+
+{# 3. OUR MISSION #}
+<section class="ab-sec ab-mission" aria-labelledby="missionTitle">
+  <div class="ab-wrap">
+    <p class="ab-eyebrow ab-eyebrow-light ab-rv">Our Mission</p>
+    <h2 id="missionTitle" class="ab-statement ab-rv">Clean public spaces are a <em>shared</em> responsibility.</h2>
+    <ul class="ab-principles">
+      <li class="ab-rv">
+        <b>Community, not just a crew</b>
+        <span>Parks belong to everyone who uses them, so looking after them does too.</span>
+      </li>
+      <li class="ab-rv">
+        <b>Everyone can take part</b>
+        <span>Noticing a problem and reporting it is a real contribution.</span>
+      </li>
+      <li class="ab-rv">
+        <b>Care starts with awareness</b>
+        <span>When people understand what harms their surroundings, they are more likely to look after them.</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+{# 4. HOW IT WORKS #}
+<section class="ab-sec ab-how" aria-labelledby="howTitle">
+  <div class="ab-wrap">
+    <div class="ab-head ab-rv">
+      <p class="ab-eyebrow">How It Works</p>
+      <h2 id="howTitle">The public points. The team cleans and records.</h2>
+    </div>
+
+    <article class="ab-track ab-track-a" aria-labelledby="trackA">
+      <div class="ab-track-copy ab-rv">
+        <p class="ab-track-tag"><span aria-hidden="true">A</span> Community reporting</p>
+        <h3 id="trackA">Anyone can flag a problem.</h3>
+        <ol class="ab-steps">
+          <li><b>Mark it on the map.</b> Members of the public use the Map to mark and report an environmental issue.</li>
+          <li><b>The team reviews.</b> Team members look through the reports that come in.</li>
+          <li><b>The team decides.</b> They choose whether or not to address each reported issue. Not every report becomes a cleanup.</li>
+        </ol>
+        <a class="ab-link" href="{{ url_for('issue_map') }}">Open the Map <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="ab-mosaic ab-mosaic-a ab-rv" aria-hidden="false">
+        <img class="m1" src="{{ url_for('static', filename='about/report-bottle-tall.jpg') }}" width="900" height="1350" loading="lazy" decoding="async"
+             alt="A crushed plastic bottle lying in park grass">
+        <img class="m2" src="{{ url_for('static', filename='about/report-bottle.jpg') }}" width="1100" height="733" loading="lazy" decoding="async"
+             alt="Close view of a crumpled plastic bottle on a green lawn">
+        <img class="m3" src="{{ url_for('static', filename='about/report-path.jpg') }}" width="900" height="1200" loading="lazy" decoding="async"
+             alt="A person walking along a tree-lined path in an urban park">
+      </div>
+    </article>
+
+    <article class="ab-track ab-track-b" aria-labelledby="trackB">
+      <div class="ab-mosaic ab-mosaic-b ab-rv">
+        <img class="m1" src="{{ url_for('static', filename='about/clean-1.jpg') }}" width="1200" height="800" loading="lazy" decoding="async"
+             alt="A volunteer in gloves holding a litter picker and a white bag on a park lawn">
+        <img class="m2" src="{{ url_for('static', filename='about/clean-2.jpg') }}" width="1200" height="800" loading="lazy" decoding="async"
+             alt="A volunteer walking across a park with a litter picker and a bag of collected rubbish">
+      </div>
+      <div class="ab-track-copy ab-rv">
+        <p class="ab-track-tag"><span aria-hidden="true">B</span> Our cleanup activities</p>
+        <h3 id="trackB">The team goes to the parks.</h3>
+        <ol class="ab-steps">
+          <li><b>Visit and clean.</b> Team members visit parks and carry out volunteer cleanup activities.</li>
+          <li><b>Document it.</b> They record what happened during the cleanup.</li>
+          <li><b>Upload the records.</b> Before and after photos and the cleanup records are added to the website.</li>
+        </ol>
+        <p class="ab-after">The Dashboard shows these records and statistics.</p>
+        <a class="ab-link" href="{{ url_for('dashboard') }}">See the Dashboard <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+{# 5. OUR PROJECT #}
+<section class="ab-sec ab-project" aria-labelledby="projectTitle">
+  <div class="ab-wrap ab-project-grid">
+    <div class="ab-rv">
+      <p class="ab-eyebrow">Our Project</p>
+      <h2 id="projectTitle">A university project, built for the public.</h2>
+      <dl class="ab-facts">
+        <div><dt>Course</dt><dd>Sustainable Society</dd></div>
+        <div><dt>Project</dt><dd>Maklum, a digital platform for community environmental awareness</dd></div>
+        <div><dt>Objective</dt><dd>Encourage community participation in environmental awareness, and make community cleanup efforts easier to report, record and monitor.</dd></div>
+      </dl>
+    </div>
+    <figure class="ab-project-photo ab-rv">
+      <img src="{{ url_for('static', filename='about/project.jpg') }}" width="1400" height="933" loading="lazy" decoding="async"
+           alt="A wide green park lawn with mature trees under a bright sky">
+    </figure>
+  </div>
+</section>
+
+{# 6. THE PEOPLE BEHIND MAKLUM #}
+<section class="ab-sec ab-people" aria-labelledby="peopleTitle">
+  <div class="ab-wrap">
+    <div class="ab-head ab-rv">
+      <p class="ab-eyebrow">Our Team</p>
+      <h2 id="peopleTitle">The People Behind Maklum</h2>
+      <p class="ab-lead">Maklum is the work of a university project team: a director and secretariat, supported by four divisions.</p>
+    </div>
+    <ul class="ab-team ab-team-lead">
+      {% for p in leaders %}
+      <li class="ab-rv"><p class="ab-role">{{ p.role }}</p><h3>{{ p.name }}</h3></li>
+      {% endfor %}
+    </ul>
+    <ul class="ab-team ab-team-sec">
+      {% for p in secretariat %}
+      <li class="ab-rv"><p class="ab-role">{{ p.role }}</p><h3>{{ p.name }}</h3></li>
+      {% endfor %}
+    </ul>
+
+    <div class="ab-divisions">
+      {% for d in divisions %}
+      <section class="ab-division ab-rv" aria-labelledby="div{{ loop.index }}">
+        <header>
+          <h3 id="div{{ loop.index }}">{{ d.title }}</h3>
+          <p>{{ d.members|length }} {{ "member" if d.members|length == 1 else "members" }}</p>
+        </header>
+        <ul>
+          {% for m in d.members %}
+          <li>{{ m.name }}{% if m.note %}<small>{{ m.note }}</small>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# 7. FINAL CTA #}
+<section class="ab-cta" aria-labelledby="ctaTitle">
+  <img class="ab-cta-img" src="{{ url_for('static', filename='about/cta.jpg') }}" width="2000" height="1125" loading="lazy" decoding="async"
+       alt="A quiet park path running past open lawn and palm trees under a clear sky">
+  <div class="ab-cta-shade" aria-hidden="true"></div>
+  <svg class="ab-edge ab-edge-top" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 0v50C180 100 330 110 520 78c200-34 330-70 510-52 170 17 280 40 410 22V0z"/>
+  </svg>
+  <div class="ab-wrap ab-cta-inner ab-rv">
+    <h2 id="ctaTitle">See something that needs care?</h2>
+    <p>Mark it on the map with a photo. The team will take a look.</p>
+    <a class="btn btn-clay btn-lg" href="{{ url_for('issue_map') }}#report">Report an issue</a>
+  </div>
+  <p class="ab-credit">Photos from Pexels by Thể Phạm, kaboompics, Boylagi, Lara Jameson, Andy Lee and m eight.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='about.js') }}"></script>
 {% endblock %}

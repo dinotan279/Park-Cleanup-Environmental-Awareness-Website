@@ -2,30 +2,69 @@
 
 {% block body_class %}home{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='intro.css') }}">
+{% endblock %}
+
 {% block hero %}
-<header class="hero">
-  <div class="container">
-    {% if totals.sessions %}
-    <h1>{{ ("%.1f"|format(totals.weight)).removesuffix(".0") }} kg of rubbish out of our park so far</h1>
-    <p>{{ totals.sessions }} cleanup{{ "s" if totals.sessions != 1 }} and
-       {{ totals.volunteers }} volunteer turn{{ "s" if totals.volunteers != 1 }} recorded.</p>
-    {% else %}
-    <h1>Our park cleanup starts here</h1>
-    <p>Results will show up after the first cleanup is recorded.</p>
-    {% endif %}
-  </div>
-  <svg class="hills" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 60 Q80 20 160 50 T320 45 T480 35 T640 50 T800 30 V90 H0z" style="fill: var(--m)"/>
-    <path d="M0 75 Q100 50 200 70 T400 65 T600 72 T800 60 V90 H0z" style="fill: var(--bg)"/>
-    <g style="fill: var(--tr)">
-      <path d="M90 62l14-34 14 34z"/><path d="M120 66l10-24 10 24z"/><path d="M560 62l16-40 16 40z"/>
-      <path d="M592 66l11-26 11 26z"/><path d="M700 58l13-30 13 30z"/>
-    </g>
-  </svg>
-</header>
+{% include "_intro.html" %}
 {% endblock %}
 
 {% block content %}
+{# Photos lead the page once there are some. #}
+{% set photos_section %}
+<section class="photo-section" aria-labelledby="photoTitle">
+  <div class="photo-heading">
+    <h2 class="h4" id="photoTitle">Before and after photos</h2>
+    {% if gallery %}
+    <div class="photo-controls">
+      <small class="text-muted" id="photoHint">Plays slowly by itself. Point at the photos or drag the orange bar to browse</small>
+      <button class="photo-play" id="photoPlay" type="button" aria-label="Pause slideshow" title="Pause"></button>
+    </div>
+    {% endif %}
+  </div>
+  {% if gallery %}
+  {# (tint, edge) pairs; cycling them keeps neighbouring cleanups different #}
+  {% set tints = [("#eaf1e2", "#6b8f4e"), ("#fbe9dc", "#e0702f"), ("#e2eef3", "#3f86a3"),
+                  ("#f4eed9", "#b08a2e"), ("#eee6f0", "#8a5a92")] %}
+  <div class="photo-strip" id="photoStrip" tabindex="0" role="region" aria-label="Cleanup photos, scroll sideways">
+    {% for cleanup in gallery %}
+    {% set tint = tints[loop.index0 % tints|length] %}
+    <article class="photo-group" style="--t: {{ tint[0] }}; --e: {{ tint[1] }}">
+      <header>
+        <b title="{{ cleanup.area }}">{{ cleanup.area }}</b>
+        <span>{{ cleanup.date }}</span>
+        <a href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">View record ›</a>
+      </header>
+      <div class="photo-pair">
+        {% for kind in photo_kinds if cleanup.photos.get(kind) %}
+        <a class="photo-card" href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">
+          <img src="{{ url_for('photo', filename=cleanup.photos[kind]) }}" draggable="false"
+               alt="{{ kind|capitalize }} cleanup at {{ cleanup.area }}, {{ cleanup.date }}">
+          <span class="photo-tag {{ kind }}">{{ kind|capitalize }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="photo-rail" id="photoRail">
+    <i role="slider" tabindex="0" aria-label="Scroll the photos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></i>
+  </div>
+  {% else %}
+  <div class="photo-empty">
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <rect x="6" y="8" width="108" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/>
+      <path d="M22 56 48 30 66 46 80 36 98 56z" style="fill: var(--m)"/>
+      <circle cx="88" cy="24" r="7" style="fill: var(--y)"/>
+    </svg>
+    <b>No cleanup photos yet</b>
+    Photos appear here after a team member adds a before or after photo to a record.
+  </div>
+  {% endif %}
+</section>
+{% endset %}
+{% if gallery %}{{ photos_section }}{% endif %}
 <div class="stats mb-4">
   {% for label, value in [
       ("Cleanup sessions", totals.sessions),
@@ -47,45 +86,51 @@
     <div class="card card-body h-100">
       <h2 class="h6 fw-bold">Waste collected per session (kg)</h2>
       <div style="height: 280px"><canvas id="weightChart" role="img" aria-label="Bar chart of waste collected per session"></canvas></div>
-      <table class="visually-hidden">
-        <caption>Waste collected per session (kg)</caption>
-        <thead><tr><th scope="col">Session</th><th scope="col">Waste (kg)</th></tr></thead>
-        <tbody>
-          {% for label in charts.labels %}
-          <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.weights[loop.index0] }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="visually-hidden">
+        <table>
+          <caption>Waste collected per session (kg)</caption>
+          <thead><tr><th scope="col">Session</th><th scope="col">Waste (kg)</th></tr></thead>
+          <tbody>
+            {% for label in charts.labels %}
+            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.weights[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card card-body h-100">
       <h2 class="h6 fw-bold">Waste by category, all sessions (kg)</h2>
       <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of waste weight by category"></canvas></div>
-      <table class="visually-hidden">
-        <caption>Waste by category, all sessions (kg)</caption>
-        <thead><tr><th scope="col">Category</th><th scope="col">Waste (kg)</th></tr></thead>
-        <tbody>
-          {% for name in charts.categories %}
-          <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryWeights[loop.index0] }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="visually-hidden">
+        <table>
+          <caption>Waste by category, all sessions (kg)</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Waste (kg)</th></tr></thead>
+          <tbody>
+            {% for name in charts.categories %}
+            <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryWeights[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
   <div class="col-12">
     <div class="card card-body panel-dark">
       <h2 class="h6 fw-bold">Cleanliness score before each cleanup (1-10, 10 = very clean)</h2>
       <div style="height: 280px"><canvas id="scoreChart" role="img" aria-label="Line chart of cleanliness score per session"></canvas></div>
-      <table class="visually-hidden">
-        <caption>Cleanliness score before each cleanup (1 to 10, 10 is very clean)</caption>
-        <thead><tr><th scope="col">Session</th><th scope="col">Score</th></tr></thead>
-        <tbody>
-          {% for label in charts.labels %}
-          <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.scores[loop.index0] }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="visually-hidden">
+        <table>
+          <caption>Cleanliness score before each cleanup (1 to 10, 10 is very clean)</caption>
+          <thead><tr><th scope="col">Session</th><th scope="col">Score</th></tr></thead>
+          <tbody>
+            {% for label in charts.labels %}
+            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.scores[loop.index0] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -143,54 +188,9 @@
 <p class="text-muted">No cleanup records yet. Charts appear after the first record is added.</p>
 {% endif %}
 
-<section class="photo-section" aria-labelledby="photoTitle">
-  <div class="photo-heading">
-    <h2 class="h4" id="photoTitle">Before and after photos</h2>
-    {% if gallery %}
-    <div class="photo-controls">
-      <small class="text-muted" id="photoHint">Plays slowly by itself. Point at the photos or drag the orange bar to browse</small>
-      <button class="photo-play" id="photoPlay" type="button" aria-label="Pause slideshow" title="Pause"></button>
-    </div>
-    {% endif %}
-  </div>
-  {% if gallery %}
-  {# (tint, edge) pairs; cycling them keeps neighbouring cleanups different #}
-  {% set tints = [("#eaf1e2", "#6b8f4e"), ("#fbe9dc", "#e0702f"), ("#e2eef3", "#3f86a3"),
-                  ("#f4eed9", "#b08a2e"), ("#eee6f0", "#8a5a92")] %}
-  <div class="photo-strip" id="photoStrip" tabindex="0" role="region" aria-label="Cleanup photos, scroll sideways">
-    {% for cleanup in gallery %}
-    {% set tint = tints[loop.index0 % tints|length] %}
-    <article class="photo-group" style="--t: {{ tint[0] }}; --e: {{ tint[1] }}">
-      <header>
-        <b title="{{ cleanup.area }}">{{ cleanup.area }}</b>
-        <span>{{ cleanup.date }}</span>
-        <a href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">View record ›</a>
-      </header>
-      <div class="photo-pair">
-        {% for kind in photo_kinds if cleanup.photos.get(kind) %}
-        <a class="photo-card" href="{{ url_for('record_photos', record_id=cleanup.record_id) }}">
-          <img src="{{ url_for('photo', filename=cleanup.photos[kind]) }}" draggable="false"
-               alt="{{ kind|capitalize }} cleanup at {{ cleanup.area }}, {{ cleanup.date }}">
-          <span class="photo-tag {{ kind }}">{{ kind|capitalize }}</span>
-        </a>
-        {% endfor %}
-      </div>
-    </article>
-    {% endfor %}
-  </div>
-  <div class="photo-rail" id="photoRail">
-    <i role="slider" tabindex="0" aria-label="Scroll the photos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></i>
-  </div>
-  {% else %}
-  <div class="photo-empty">
-    <svg viewBox="0 0 120 72" aria-hidden="true">
-      <rect x="6" y="8" width="108" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/>
-      <path d="M22 56 48 30 66 46 80 36 98 56z" style="fill: var(--m)"/>
-      <circle cx="88" cy="24" r="7" style="fill: var(--y)"/>
-    </svg>
-    <b>No cleanup photos yet</b>
-    Photos appear here after a team member adds a before or after photo to a record.
-  </div>
-  {% endif %}
-</section>
+{% if not gallery %}{{ photos_section }}{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='intro.js') }}"></script>
 {% endblock %}

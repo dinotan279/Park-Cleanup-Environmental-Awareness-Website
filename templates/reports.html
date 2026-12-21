@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Reports | Park Cleanup{% endblock %}
+{% block title %}Reports | Maklum{% endblock %}
 {% block content %}
 <h1 class="h3 mb-1">Reported pins</h1>
 <p class="text-muted">Visitors flagged these pins. A pin with {{ 3 }} flags is hidden from the map until you decide.</p>
@@ -20,7 +20,8 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-outline-success btn-sm">Keep it, dismiss flags</button>
         </form>
-        <form method="post" action="{{ url_for('delete_issue', issue_id=i.issue_id) }}">
+        <form method="post" action="{{ url_for('delete_issue', issue_id=i.issue_id) }}"
+              onsubmit="return confirm('Delete this {{ categories[i.category]|lower }} pin and its photos? This cannot be undone.')">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="next" value="reports">
           <button class="btn btn-outline-danger btn-sm">Delete</button>

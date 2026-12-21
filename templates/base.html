@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Park Cleanup{% endblock %}</title>
+  <title>{% block title %}Maklum{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -15,12 +16,11 @@
   <nav class="site-nav" aria-label="Main">
     <div class="container">
       <a class="brand" href="{{ url_for('dashboard') }}">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2 4 14h5l-3 5h12l-3-5h5z" style="fill: var(--y)"/>
-          <rect x="11" y="18" width="2" height="4" style="fill: var(--y)"/>
-        </svg>
-        Park Cleanup
+        <img src="{{ url_for('static', filename='logo.png') }}" width="36" height="36" alt="">
+        Maklum
       </a>
+      <div class="nav-links">
+      <div class="nav-row" id="navRow">
       {% for endpoint, label in [("dashboard", "Dashboard"), ("records", "Records"), ("issue_map", "Map"),
                                  ("guide", "Waste Guide"), ("about", "About Us")] %}
       <a class="nav-item-link" href="{{ url_for(endpoint) }}"
@@ -29,14 +29,20 @@
       {% if current_user.is_authenticated %}
         <a class="nav-item-link" href="{{ url_for('issue_reports') }}"
            {% if request.endpoint == 'issue_reports' %}aria-current="page"{% endif %}>Reports</a>
+      {% endif %}
+      </div>
+      </div>
+      <div class="nav-end">
+      {% if current_user.is_authenticated %}
         <a class="btn btn-clay" href="{{ url_for('add_record') }}">Add record</a>
         <form method="post" action="{{ url_for('logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="nav-item-link">Log out ({{ current_user.username }})</button>
+          <button class="nav-item-link">Log out<span class="d-none d-xxl-inline">&nbsp;({{ current_user.username }})</span></button>
         </form>
       {% else %}
-        <a class="nav-item-link" href="{{ url_for('login') }}">Team login</a>
+        <a class="nav-item-link nav-login" href="{{ url_for('login') }}">Login</a>
       {% endif %}
+      </div>
     </div>
   </nav>
   {% block hero %}{% endblock %}
@@ -48,6 +54,16 @@
     {% endblock %}
     {% block content %}{% endblock %}
   </main>
+  <footer class="site-footer">
+    <div class="site-footer-in">
+      <p class="sf-brand"><strong>Maklum</strong> <span>A Sustainable Society project</span></p>
+      <a class="sf-ig" href="https://www.instagram.com/maklum.my" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
+        <span>Follow us on Instagram <b>@maklum.my</b></span>
+        <span class="visually-hidden">(opens in a new tab)</span>
+      </a>
+    </div>
+  </footer>
   <script src="{{ url_for('static', filename='site.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
