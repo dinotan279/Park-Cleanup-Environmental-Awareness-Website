@@ -68,7 +68,6 @@
 <div class="stats mb-4">
   {% for label, value in [
       ("Cleanup sessions", totals.sessions),
-      ("Waste collected (kg)", "%.2f"|format(totals.weight)),
       ("Items collected", totals["items"]),
       ("Volunteer turns (all sessions)", totals.volunteers),
       ("Average cleanliness (/10)", "-" if totals.score is none else "%.1f"|format(totals.score)),
@@ -84,15 +83,15 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card card-body h-100">
-      <h2 class="h6 fw-bold">Waste collected per session (kg)</h2>
-      <div style="height: 280px"><canvas id="weightChart" role="img" aria-label="Bar chart of waste collected per session"></canvas></div>
+      <h2 class="h6 fw-bold">Items collected per session</h2>
+      <div style="height: 280px"><canvas id="itemChart" role="img" aria-label="Bar chart of items collected per session"></canvas></div>
       <div class="visually-hidden">
         <table>
-          <caption>Waste collected per session (kg)</caption>
-          <thead><tr><th scope="col">Session</th><th scope="col">Waste (kg)</th></tr></thead>
+          <caption>Items collected per session</caption>
+          <thead><tr><th scope="col">Session</th><th scope="col">Items</th></tr></thead>
           <tbody>
             {% for label in charts.labels %}
-            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts.weights[loop.index0] }}</td></tr>
+            <tr><th scope="row">{{ label[0] }}, {{ label[1] }}</th><td>{{ charts["items"][loop.index0] }}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -101,15 +100,15 @@
   </div>
   <div class="col-lg-6">
     <div class="card card-body h-100">
-      <h2 class="h6 fw-bold">Waste by category, all sessions (kg)</h2>
-      <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of waste weight by category"></canvas></div>
+      <h2 class="h6 fw-bold">Items by category, all sessions</h2>
+      <div style="height: 280px"><canvas id="categoryChart" role="img" aria-label="Bar chart of items by category"></canvas></div>
       <div class="visually-hidden">
         <table>
-          <caption>Waste by category, all sessions (kg)</caption>
-          <thead><tr><th scope="col">Category</th><th scope="col">Waste (kg)</th></tr></thead>
+          <caption>Items by category, all sessions</caption>
+          <thead><tr><th scope="col">Category</th><th scope="col">Items</th></tr></thead>
           <tbody>
             {% for name in charts.categories %}
-            <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryWeights[loop.index0] }}</td></tr>
+            <tr><th scope="row">{{ name }}</th><td>{{ charts.categoryItems[loop.index0] }}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -180,8 +179,8 @@
     });
   }
 
-  draw("weightChart", "bar", data.labels, data.weights, { beginAtZero: true });
-  draw("categoryChart", "bar", data.categories, data.categoryWeights, { beginAtZero: true });
+  draw("itemChart", "bar", data.labels, data.items, { beginAtZero: true, ticks: { precision: 0 } });
+  draw("categoryChart", "bar", data.categories, data.categoryItems, { beginAtZero: true, ticks: { precision: 0 } });
   draw("scoreChart", "line", data.labels, data.scores, { min: 1, max: 10, ticks: { stepSize: 1 } }, true);
 </script>
 {% else %}

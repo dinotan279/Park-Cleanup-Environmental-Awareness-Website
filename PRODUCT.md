@@ -20,13 +20,13 @@ Success: visitors see the actual problems parks face and the team's contribution
 Every number is computed from the team's own recorded cleanups, with real before/after photos, not generic environmental claims. The site is honest that less rubbish collected does not by itself prove an area is cleaner.
 
 ## Operating Context
-- Cleanliness is scored 1–10 before cleaning starts; waste is weighed by category (plastic, paper, metal, other).
+- Cleanliness is scored 1–10 before cleaning starts; waste is counted in items by category (plastic, paper, metal, other).
 - Flask + Jinja + SQLite + Bootstrap 5 + Chart.js. Branch `ui-redesign` is a UI redesign in progress (see DESIGN-SPEC.md).
 - Malaysian context: the waste guide uses Malaysian recycling bin colours.
 
 ## Capabilities and Constraints
-- Pages: Dashboard (5 stats, 3 charts, photo strip), Records (search/filter), Add/Edit Record, Waste Guide, About Us, Team Login.
-- Public reads everything; only team members write. Total weight is never stored, always summed from categories.
+- Pages: Dashboard (4 stats, 3 charts, photo strip), Records (search/filter), Add/Edit Record, Waste Guide, About Us, Team Login.
+- Public reads everything; only team members write. Total items is never stored, always summed from categories.
 - Hosting, final site name, target park and areas, cleanliness scoring method, and team member names are undecided.
 - Planned, not yet built: a `/map` page of reported problems. Decided by the team:
   - Pin types: litter on the ground, damaged facilities, bin problems, standing water/drainage. Statuses: Unsolved, Pending (cannot be solved or waiting on someone else), Solved (Solved pins carry before/after photos).

@@ -25,10 +25,10 @@ Hero headline 900 weight, clamp(28px, 4vw, 46px), line-height 1.02.
 
 ## Layout
 - Navbar: dark moss, bold brand with a small tree icon, links, clay "Add record" button (logged in only).
-- Dashboard hero: dark moss band with a headline showing total kg collected
-  (e.g. "60 kg of rubbish out of our park so far") and a one-line subtitle,
+- Dashboard hero: dark moss band with a headline showing total items collected
+  (e.g. "60 pieces of rubbish out of our park so far") and a one-line subtitle,
   ending in an SVG hills divider (moss hills, tree silhouettes).
-- Five stat "posts": white, 8px clay left border, small label, 28px 900 number.
+- Four stat "posts": white, 8px clay left border, small label, 28px 900 number.
 - Charts: bars in --m; cleanliness line chart on a dark moss panel with a clay line.
 - Records table: thin rules, 3px dark header underline, numbers right-aligned.
 - Waste guide, About, Login, Add/Edit record, Photos: same navbar/colours, cards with soft shadow, no heavy borders.

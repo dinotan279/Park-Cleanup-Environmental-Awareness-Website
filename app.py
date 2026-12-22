@@ -18,7 +18,7 @@ from PIL import Image, ImageOps
 from werkzeug.security import check_password_hash, generate_password_hash
 
 PHOTO_KINDS = ("before", "after")
-WEIGHT_FIELDS = ("plastic_weight", "paper_weight", "metal_weight", "other_weight")
+ITEM_FIELDS = ("plastic_items", "paper_items", "metal_items", "other_items")
 WEATHER = ("Sunny", "Cloudy", "Rainy")
 GROUND = ("Dry", "Wet")
 
@@ -100,9 +100,9 @@ def parse_record(form, area_ids):
     """Check the submitted form. Return (values, errors)."""
     values, errors = {}, []
 
-    def whole_number(name, label, low, high):
+    def whole_number(name, label, low, high, default=""):
         try:
-            number = int(form.get(name, ""))
+            number = int(form.get(name) or default)
         except ValueError:
             number = None
         if number is None or not low <= number <= high:
@@ -125,18 +125,10 @@ def parse_record(form, area_ids):
         errors.append("Enter a valid cleanup date.")
 
     whole_number("volunteers", "Volunteers", 1, 10000)
-    whole_number("total_items", "Total items", 0, 1000000)
     whole_number("cleanliness_score", "Cleanliness score", 1, 10)
 
-    for name in WEIGHT_FIELDS:
-        label = name.replace("_", " ").capitalize()
-        try:
-            weight = float(form.get(name) or 0)
-        except ValueError:
-            weight = math.nan
-        if not (math.isfinite(weight) and 0 <= weight <= 100000):
-            errors.append(f"{label} must be a number from 0 to 100000.")
-        values[name] = weight
+    for name in ITEM_FIELDS:
+        whole_number(name, name.replace("_", " ").capitalize(), 0, 100000, default=0)
 
     for name, allowed in (("weather", WEATHER), ("ground_condition", GROUND)):
         choice = form.get(name) or None
@@ -222,9 +214,28 @@ def all_sessions():
     ).fetchall()
 
 
-def session_weights(sessions):
-    """Total kg of each session."""
-    return [sum(s[field] for field in WEIGHT_FIELDS) for s in sessions]
+def session_items(sessions):
+    """Total number of items collected in each session."""
+    return [sum(s[field] for field in ITEM_FIELDS) for s in sessions]
+
+
+def count_waste_by_item(db):
+    """Move a database made when waste was weighed in kg over to item counts.
+
+    Kilograms cannot be turned into items, so the old item total is kept under "other".
+    """
+    columns = {r["name"] for r in db.execute("PRAGMA table_info(cleanup_record)")}
+    if "plastic_weight" not in columns:
+        return
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        for field in ITEM_FIELDS:
+            db.execute(f"ALTER TABLE cleanup_record ADD COLUMN {field} "
+                       f"INTEGER NOT NULL DEFAULT 0 CHECK ({field} >= 0)")
+        db.execute("UPDATE cleanup_record SET other_items = total_items")
+        for old in ("total_items", "plastic_weight", "paper_weight", "metal_weight",
+                    "other_weight"):
+            db.execute(f"ALTER TABLE cleanup_record DROP COLUMN {old}")
 
 
 def create_app(test_config=None):
@@ -260,6 +271,7 @@ def create_app(test_config=None):
         if "recovery_hash" not in {r["name"] for r in db.execute("PRAGMA table_info(user)")}:
             db.execute("ALTER TABLE user ADD COLUMN recovery_hash TEXT")
             db.commit()
+        count_waste_by_item(db)
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -270,11 +282,10 @@ def create_app(test_config=None):
     def dashboard():
         # All totals are calculated from the stored records.
         sessions = all_sessions()
-        weights = session_weights(sessions)
+        items = session_items(sessions)
         totals = {
             "sessions": len(sessions),
-            "weight": sum(weights),
-            "items": sum(s["total_items"] for s in sessions),
+            "items": sum(items),
             "volunteers": sum(s["volunteers"] for s in sessions),
             "score": (
                 sum(s["cleanliness_score"] for s in sessions) / len(sessions)
@@ -287,12 +298,10 @@ def create_app(test_config=None):
                  s["area_name"]]
                 for s in sessions
             ],
-            "weights": [round(w, 2) for w in weights],
+            "items": items,
             "scores": [s["cleanliness_score"] for s in sessions],
-            "categories": [field.split("_")[0].capitalize() for field in WEIGHT_FIELDS],
-            "categoryWeights": [
-                round(sum(s[field] for s in sessions), 2) for field in WEIGHT_FIELDS
-            ],
+            "categories": [field.split("_")[0].capitalize() for field in ITEM_FIELDS],
+            "categoryItems": [sum(s[field] for s in sessions) for field in ITEM_FIELDS],
         }
         # Photos of the 10 most recent cleanups that have any.
         photo_rows = get_db().execute(
@@ -325,8 +334,8 @@ def create_app(test_config=None):
 
     @app.route("/guide")
     def guide():
-        total_weight = sum(session_weights(all_sessions()))
-        return render_template("guide.html", total_weight=total_weight)
+        total_items = sum(session_items(all_sessions()))
+        return render_template("guide.html", total_items=total_items)
 
     @app.route("/about")
     def about():
@@ -372,8 +381,8 @@ def create_app(test_config=None):
         where = "WHERE " + " AND ".join(conditions) if conditions else ""
         rows = db.execute(
             f"""SELECT r.*, a.name AS area_name,
-                       r.plastic_weight + r.paper_weight + r.metal_weight + r.other_weight
-                           AS total_weight,
+                       r.plastic_items + r.paper_items + r.metal_items + r.other_items
+                           AS total_items,
                        (SELECT COUNT(*) FROM record_photo p WHERE p.record_id = r.record_id)
                            AS photo_count
                 FROM cleanup_record r JOIN area a USING (area_id)
@@ -458,7 +467,7 @@ def create_app(test_config=None):
         return render_template(
             "record_form.html", record_id=record_id, areas=areas,
             values=request.form if request.method == "POST" else saved,
-            weather=WEATHER, ground=GROUND, weight_fields=WEIGHT_FIELDS,
+            weather=WEATHER, ground=GROUND, item_fields=ITEM_FIELDS,
             today=date.today().isoformat(), photo_kinds=PHOTO_KINDS,
             photos=photos_for(record_id) if record_id is not None else {},
         )

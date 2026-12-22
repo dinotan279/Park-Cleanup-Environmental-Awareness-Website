@@ -15,7 +15,7 @@ progress, and promote environmental awareness.
 | Page | What it shows | Who can use it |
 |---|---|---|
 | **Dashboard** (`/`) | Five key statistics and three charts, all calculated from the stored records | Everyone |
-| **Records** (`/records`) | A table of every cleanup session, including each session's total weight, with search and filters by park area and date | Everyone can view; team members can edit and delete |
+| **Records** (`/records`) | A table of every cleanup session, including each session's total items, with search and filters by park area and date | Everyone can view; team members can edit and delete |
 | **Add / Edit Record** (`/records/new`) | A form for entering a cleanup session, and for adding a new park area | Team members only |
 | **Map** (`/map`) | A map of Peninsular (West) Malaysia, centred on the MMU campus, with pins for problems found in the area (litter, damaged facilities, bin problems, standing water). Solved pins show before and after photos | Everyone can view, report a problem with a photo, and flag a pin; team members manage pins |
 | **Waste Guide** (`/guide`) | Waste separation by category, Malaysian recycling bin colours, why litter matters, everyday tips and cleanup safety | Everyone |
@@ -29,15 +29,14 @@ Calculated from the stored records each time the page loads, so they
 are never entered by hand:
 
 - Total cleanup sessions
-- Total waste collected (kg)
 - Total items collected
 - Total volunteers (summed across all sessions)
 - Average cleanliness score (out of 10)
 
 ### Charts
 
-1. **Waste collected per session (kg)**: bar chart
-2. **Waste by category, all sessions (kg)**: plastic, paper, metal and other
+1. **Items collected per session**: bar chart
+2. **Items by category, all sessions**: plastic, paper, metal and other
 3. **Cleanliness score before each cleanup (1–10)**: line chart
 
 The dashboard also reminds readers that less rubbish collected does not
@@ -218,8 +217,7 @@ Five tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 | `area_id` | Area that was cleaned (foreign key to `area`) | Yes |
 | `cleanup_date` | Date, `YYYY-MM-DD`, not in the future | Yes |
 | `volunteers` | Number of participants, at least 1 | Yes |
-| `total_items` | Number of rubbish items collected | Yes |
-| `plastic_weight`, `paper_weight`, `metal_weight`, `other_weight` | Weight of each waste type in kg, default 0 | Yes |
+| `plastic_items`, `paper_items`, `metal_items`, `other_items` | Number of items of each waste type, default 0 | Yes |
 | `cleanliness_score` | Rated 1–10 **before** cleaning starts | Yes |
 | `weather` | Sunny / Cloudy / Rainy | No |
 | `ground_condition` | Dry / Wet | No |
@@ -227,8 +225,8 @@ Five tables. The full design and ERD are in [DESIGN.md](DESIGN.md).
 
 **Design decisions:**
 
-- Total weight is not stored. It is always the sum of the four category
-  weights, so the numbers can never disagree.
+- Total items is not stored. It is always the sum of the four category
+  counts, so the numbers can never disagree.
 - Areas have their own table so the same place cannot be entered with
   different spellings.
 - Educational content is written directly in the pages, so there is no

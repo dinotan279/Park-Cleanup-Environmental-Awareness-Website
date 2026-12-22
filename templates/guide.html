@@ -153,9 +153,8 @@
     <h2 id="h-why">Why Litter Matters</h2>
     <p class="wg-lead">Small pieces of rubbish cause big problems in a park.</p>
     <div class="wg-why">
-      {% set kg = ("%.1f"|format(total_weight)).removesuffix(".0") %}
       <div class="wg-total wg-fade">
-        <strong><span data-kg="{{ kg }}">{{ kg }}</span> kg</strong>
+        <strong><span data-total="{{ total_items }}">{{ total_items }}</span> {{ "item" if total_items == 1 else "items" }}</strong>
         <span>of rubbish collected by our volunteers so far</span>
       </div>
       <ul class="wg-points">

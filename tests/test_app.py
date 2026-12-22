@@ -16,12 +16,11 @@ def record_form(**changes):
         "area_id": "1",
         "cleanup_date": "2026-01-15",
         "volunteers": "5",
-        "total_items": "40",
         "cleanliness_score": "6",
-        "plastic_weight": "2.5",
-        "paper_weight": "1",
-        "metal_weight": "0",
-        "other_weight": "0.5",
+        "plastic_items": "25",
+        "paper_items": "10",
+        "metal_items": "0",
+        "other_items": "5",
     }
     form.update(changes)
     return form
@@ -207,8 +206,8 @@ class AppTest(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertEqual(self.get_status(url), 200)
 
-        # The guide shows the real total: 2.5 + 1 + 0 + 0.5 kg.
-        self.assertIn('data-kg="4"', self.client.get("/guide").get_data(as_text=True))
+        # The guide shows the real total: 25 + 10 + 0 + 5 items.
+        self.assertIn('data-total="40"', self.client.get("/guide").get_data(as_text=True))
 
         self.client.post("/records/1/edit", data=record_form(volunteers="9"))
         with self.app.app_context():
@@ -260,10 +259,42 @@ class AppTest(unittest.TestCase):
     def test_bad_values_are_rejected(self):
         self.login()
         for changes in ({"cleanliness_score": "11"}, {"volunteers": "0"},
-                        {"cleanup_date": "2999-01-01"}, {"plastic_weight": "nan"}):
+                        {"cleanup_date": "2999-01-01"}, {"plastic_items": "2.5"}, {"paper_items": "-1"}):
             with self.subTest(changes=changes):
                 self.client.post("/records/new", data=record_form(**changes))
                 self.assertEqual(self.count_records(), 0)
+
+    def test_kg_database_is_moved_to_item_counts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "old.db")
+            db = sqlite3.connect(path)
+            db.executescript("""
+                CREATE TABLE area (area_id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+                CREATE TABLE cleanup_record (
+                    record_id INTEGER PRIMARY KEY,
+                    area_id INTEGER NOT NULL REFERENCES area(area_id),
+                    cleanup_date TEXT NOT NULL,
+                    volunteers INTEGER NOT NULL CHECK (volunteers >= 1),
+                    total_items INTEGER NOT NULL CHECK (total_items >= 0),
+                    plastic_weight REAL NOT NULL DEFAULT 0 CHECK (plastic_weight >= 0), -- kg
+                    paper_weight REAL NOT NULL DEFAULT 0 CHECK (paper_weight >= 0),
+                    metal_weight REAL NOT NULL DEFAULT 0 CHECK (metal_weight >= 0),
+                    other_weight REAL NOT NULL DEFAULT 0 CHECK (other_weight >= 0),
+                    cleanliness_score INTEGER NOT NULL,
+                    weather TEXT, ground_condition TEXT, notes TEXT);
+                INSERT INTO area VALUES (1, 'North lawn');
+                INSERT INTO cleanup_record VALUES
+                    (1, 1, '2026-01-15', 5, 40, 2.5, 1, 0, 0.5, 6, NULL, NULL, 'kept');
+            """)
+            db.close()
+            for _ in range(2):  # starting again must not change anything
+                create_app({"TESTING": True, "DATABASE": path})
+            db = sqlite3.connect(path)
+            row = db.execute("SELECT plastic_items, other_items, notes FROM cleanup_record").fetchone()
+            columns = {r[1] for r in db.execute("PRAGMA table_info(cleanup_record)")}
+            db.close()
+        self.assertEqual(row, (0, 40, "kept"))
+        self.assertFalse(columns & {"total_items", "plastic_weight"})
 
     def test_photo_is_saved_and_removed_with_its_record(self):
         self.login()

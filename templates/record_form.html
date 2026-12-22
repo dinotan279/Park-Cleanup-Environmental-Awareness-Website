@@ -29,23 +29,20 @@
       <label class="form-label" for="cleanup_date">Date</label>
       <input class="form-control" type="date" id="cleanup_date" name="cleanup_date" max="{{ today }}" value="{{ values.get('cleanup_date', today) }}" required>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
       <label class="form-label" for="volunteers">Volunteers</label>
       <input class="form-control" type="number" id="volunteers" name="volunteers" min="1" value="{{ values.volunteers }}" required>
     </div>
-    <div class="col-md-4">
-      <label class="form-label" for="total_items">Total items</label>
-      <input class="form-control" type="number" id="total_items" name="total_items" min="0" value="{{ values.total_items }}" required>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
       <label class="form-label" for="cleanliness_score">Cleanliness before cleanup (1-10)</label>
       <input class="form-control" type="number" id="cleanliness_score" name="cleanliness_score" min="1" max="10" value="{{ values.cleanliness_score }}" aria-describedby="scoreHelp" required>
       <div class="form-text" id="scoreHelp">1 = very dirty, 10 = very clean</div>
     </div>
-    {% for field in weight_fields %}
-    <div class="col-md-3">
-      <label class="form-label" for="{{ field }}">{{ field.replace('_', ' ')|capitalize }} (kg)</label>
-      <input class="form-control" type="number" id="{{ field }}" name="{{ field }}" min="0" step="any" value="{{ values.get(field, 0) }}">
+    <div class="col-12 form-text mb-0">Count the pieces of rubbish of each type. The total is added up for you.</div>
+    {% for field in item_fields %}
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="{{ field }}">{{ field.replace('_', ' ')|capitalize }}</label>
+      <input class="form-control" type="number" id="{{ field }}" name="{{ field }}" min="0" max="100000" step="1" inputmode="numeric" value="{{ values.get(field, 0) }}">
     </div>
     {% endfor %}
     <div class="col-md-6">

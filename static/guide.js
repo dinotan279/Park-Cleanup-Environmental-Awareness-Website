@@ -120,7 +120,7 @@
   if (!("IntersectionObserver" in window)) return;
 
   const countUp = (element) => {
-    const finalText = element.dataset.kg;
+    const finalText = element.dataset.total;
     const end = Number(finalText);
     const decimals = (finalText.split(".")[1] || "").length;
     const start = performance.now();
@@ -136,7 +136,7 @@
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
       entry.target.classList.add("in");
-      entry.target.querySelectorAll("[data-kg]").forEach(countUp);
+      entry.target.querySelectorAll("[data-total]").forEach(countUp);
       observer.unobserve(entry.target);
     });
   }, { threshold: 0.15 });
