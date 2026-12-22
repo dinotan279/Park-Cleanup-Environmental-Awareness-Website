@@ -40,7 +40,7 @@ Every number is computed from the team's own recorded cleanups, with real before
 - Budget: zero. The team will not spend money on the site, so every part must use a free option.
 - Hosting decision: PythonAnywhere free tier (persistent files, automatic HTTPS, `<username>.pythonanywhere.com` address). Supersedes the open hosting item in the README.
 - Map decision, if built: Leaflet + OpenStreetMap tiles (free, no API key, keep the "© OpenStreetMap" attribution). No Google Maps.
-- Field entry for map issues, if built: phone camera capture (`capture="environment"`) plus browser Geolocation to fill coordinates, with manual pin placement as fallback when permission is denied. Do not rely on photo EXIF for location.
+- Field entry for map issues, if built: photo from the phone camera or gallery (no `capture` attribute, which skips the gallery and fails without camera permission) plus browser Geolocation to fill coordinates, with manual pin placement as fallback when permission is denied. Do not rely on photo EXIF for location.
 - Existing `DESIGN.md` is the Chinese-language tech/ERD design note, not a visual design file.
 
 ## Evidence on Hand

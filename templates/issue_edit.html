@@ -28,7 +28,7 @@
   </select>
   <p class="form-text mt-0">Unsolved: not dealt with yet. Pending: we cannot solve it, or someone else must. Solved: fixed, with an after photo.</p>
   <label class="form-label" for="after_photo">After photo{% if issue.after_photo %} (replaces the current one){% endif %}</label>
-  <input class="form-control mb-3" type="file" id="after_photo" name="after_photo" accept="image/*" capture="environment">
+  <input class="form-control mb-3" type="file" id="after_photo" name="after_photo" accept="image/*">
   <div>
     <button class="btn btn-clay">Save</button>
     <a class="btn btn-outline-secondary" href="{{ url_for('issue_map') }}">Cancel</a>
